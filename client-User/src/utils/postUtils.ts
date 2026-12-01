@@ -33,17 +33,45 @@ export function markPostRead(id: number): void {
 }
 
 const HOROSCOPES = [
-  "Mercury is in retrograde. Do not force-push to main. A stranger will star your repo by Thursday.",
-  "Your build passes on the first try today. Do not tell anyone, it will not happen again.",
-  "A missing semicolon is closer than you think. Trust your linter, not your heart.",
-  "Today is a good day to delete code. The fewer lines, the fewer bugs.",
-  "Someone will ask you to center a div. Be kind. We were all there once.",
-  "Your node_modules folder grows heavier. Consider a gentle npm prune.",
-  "The stars suggest writing the test before the bug finds you.",
+  "Mercury is in retrograde, so all bugs today are legally Mercury's fault.",
+  "Your code will compile on the first try. Screenshot it. Frame it.",
+  "A rubber duck will give you excellent advice today. Listen to the duck.",
+  "The stars align, and so do your divs. Finally.",
+  "Today is a great day to push to production. The stars have read your tests.",
+  "Your terminal has a good feeling about today. It told me in green text.",
+  "A missing semicolon will find its way home. Reunions are beautiful.",
+  "Expect a surprise. It's a feature this time, not a bug.",
+  "Your WiFi signal will be strong, and so will your coffee.",
+  "Lucky number: 200. Like the status code. Everything is OK.",
+  "A stranger will star your repo. They have excellent taste.",
+  "The cache will clear itself, and so will your mind. Namaste.",
+  "Today your variable names will be so good, comments become optional.",
+  "Venus enters the dependency tree. Expect love, and zero breaking changes.",
+  "You will close more tabs than you open. A historic day.",
+  "Your git history will tell a beautiful story today. Mostly fiction, but beautiful.",
+  "The bug you're hunting is hiding in plain sight. Check line 42. It's always 42.",
+  "A great idea will come to you in the shower. Bring a waterproof notepad.",
+  "Your laptop fan will stay quiet today, out of respect.",
+  "The cloud is on your side today. Literally, it's sunny.",
+  "Good fortune smiles on those who read the docs. Rare, but powerful.",
+  "Today you will explain recursion so well, you'll need to explain it again.",
+  "Your next coffee will be the perfect temperature. Savor it.",
+  "A pull request will be approved without a single comment. Miracles happen.",
+  "Planets suggest a short walk. Bugs fear people who touch grass.",
+  "Your keyboard will produce exactly the right shortcut on the first try.",
+  "Dark mode or light mode? The universe says: yes.",
+  "A friendly error message is coming your way. It even says please.",
+  "Today's vibe: 0 warnings, 0 errors, 100% snacks.",
+  "The motorcycle of fate is gassed up. Ride carefully, deploy boldly.",
+  "Somewhere a server is running smoothly because of you. Take the win.",
 ];
 
 export function todaysHoroscope(): { text: string; port: number } {
-  const day = Math.floor(Date.now() / 86_400_000);
+  // days since 1970 in the reader's own timezone, so it changes at their midnight
+  const now = new Date();
+  const day = Math.floor(
+    (now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000,
+  );
   return {
     text: HOROSCOPES[day % HOROSCOPES.length],
     port: [3000, 5173, 8080, 4200, 5432][day % 5],
