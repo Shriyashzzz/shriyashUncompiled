@@ -9,7 +9,7 @@ import {
 } from "../hooks/usePosts";
 import { getReadPosts } from "../utils/postUtils";
 import { MySpinner } from "./MySpinner";
-import { PreviewPost } from "./PreviewPost";
+import { PostStream } from "./PostStream";
 import SubNewsLetter from "./NewsLetter";
 import { Panel } from "./Panel";
 import { HirePanel, HoroscopePanel, SiteStatsPanel } from "./SidePanels";
@@ -64,13 +64,8 @@ export function AllPostContainer() {
   }
   if (loading || !posts) return <MySpinner />;
 
-  const today = new Date().toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-  const latest = posts.slice(0, 2);
-  const archive = posts.slice(2);
+  const latest = posts.slice(0, 3);
+  const archive = posts.slice(3);
   const isNew = (p: PostSummary) =>
     p.id === posts[0]?.id &&
     Date.now() - new Date(p.createdAt).getTime() < NEW_FOR_DAYS * 86_400_000;
@@ -108,33 +103,30 @@ export function AllPostContainer() {
         </section>
 
         {posts.length === 0 ? (
-          <Panel title="Today on Uncompiled!">
+          <Panel title="Latest posts">
             <p className="p-4 text-sm">
               No posts yet. The webmaster is still typing. Sign up for Get Mail!
               and you'll hear the moment one drops.
             </p>
           </Panel>
         ) : (
-          <Panel title="Today on Uncompiled!" aside={today}>
-            {latest.map((p) => (
-              <PreviewPost
-                key={p.id}
-                post={p}
-                isNew={isNew(p)}
-                isRead={readPosts.has(p.id)}
-              />
-            ))}
-          </Panel>
+          <PostStream
+            title="Latest posts"
+            aside={`${totalPosts} ${totalPosts === 1 ? "post" : "posts"} so far`}
+            posts={latest}
+            withLead
+            isNew={isNew}
+            readPosts={readPosts}
+          />
         )}
 
         {archive.length > 0 && (
-          <Panel
-            title={`The Archive (all ${totalPosts} posts)`}
-            aside="newest first"
+          <PostStream
+            title="The Archive"
+            aside="older posts, newest first"
+            posts={archive}
+            readPosts={readPosts}
           >
-            {archive.map((p) => (
-              <PreviewPost key={p.id} post={p} isRead={readPosts.has(p.id)} />
-            ))}
             {hasMore && (
               <div className="border-rule border-t p-2.5 text-center">
                 <button
@@ -146,7 +138,7 @@ export function AllPostContainer() {
                 </button>
               </div>
             )}
-          </Panel>
+          </PostStream>
         )}
 
         {mostRead.length > 0 && totalPosts > 3 && (

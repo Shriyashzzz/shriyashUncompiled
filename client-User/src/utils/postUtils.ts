@@ -3,15 +3,6 @@
 export const postNumber = (id: number): string =>
   `#${String(id).padStart(3, "0")}`;
 
-const THUMB_COLORS = ["#0754d0", "#5b3f8c", "#0a7a28", "#b3501e"];
-export const thumbColor = (id: number): string =>
-  THUMB_COLORS[id % THUMB_COLORS.length];
-
-export const shortDate = (iso: string): string =>
-  new Date(iso)
-    .toLocaleDateString("en-US", { month: "short", day: "2-digit" })
-    .toUpperCase();
-
 export const readingMinutes = (markdown: string): number =>
   Math.max(1, Math.round(markdown.split(/\s+/).filter(Boolean).length / 200));
 

@@ -8,6 +8,7 @@ export interface PostSummary {
   viewCount: number;
   authorId: number;
   excerpt: string; // first ~600 chars of the markdown
+  readMinutes?: number; // from the full post; older API builds leave it out
   _count: { loves: number; comments: number };
 }
 

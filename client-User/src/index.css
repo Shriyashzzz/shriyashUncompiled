@@ -24,6 +24,8 @@
   --dot: #b9d3f7;
   --yellow: #ffe680;
   --yellow-edge: #c9a800;
+  --rss: #c8322a;
+  --rss-edge: #8f1f19;
   --mint: #9fd3a8;
   --coral: #f08a8a;
   --navy: #0b1630;
@@ -253,6 +255,61 @@ html.dark {
     color: var(--ink-soft);
   }
 
+  /* orange feed button in the nav bar */
+  .rss-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--rss);
+    color: #fff;
+    border: 1px solid var(--rss-edge);
+    font: 800 12px/1 var(--font-mono);
+    padding: 3px 8px;
+    text-decoration: none;
+  }
+  .rss-btn:visited {
+    color: #fff;
+  }
+  .rss-btn:hover {
+    background: var(--rss-edge);
+    text-decoration: none;
+  }
+
+  /* yellow day header over each group of posts on the home page */
+  .date-bar {
+    background: var(--yellow);
+    color: var(--navy);
+    border-block: 1px solid var(--yellow-edge);
+    font: 800 12px/1 var(--font-mono);
+    letter-spacing: 0.08em;
+    padding: 7px 16px;
+  }
+
+  /* the lead post's excerpt on the home page: same prose, a size down */
+  .article-prose.excerpt-prose {
+    font-size: 16px;
+    line-height: 1.65;
+    max-width: 36em;
+  }
+  .excerpt-prose > * + * {
+    margin-top: 0.8em;
+  }
+  .excerpt-prose pre {
+    margin: 0.9em 0;
+    max-height: 16rem;
+  }
+  .excerpt-prose h1,
+  .excerpt-prose h2,
+  .excerpt-prose h3,
+  .excerpt-prose h4 {
+    font-size: 18px;
+    margin-top: 1em;
+  }
+  .excerpt-prose img {
+    max-height: 18rem;
+    width: auto;
+  }
+
   .dotted-list {
     list-style: none;
     margin: 0;
@@ -294,55 +351,18 @@ html.dark {
     border-width: 3px;
     transform: rotate(-7deg);
   }
+  /* stamp sitting on a blue panel title bar: solid fill so it reads on the blue */
+  .stamp-on-bar {
+    background: var(--yellow);
+    color: #b3261e;
+    border-color: #b3261e;
+  }
   .stamp-mint {
     border-color: var(--up);
     color: var(--up);
   }
 
-  /* animated footer badges and blinking NEW tag */
-  .badge88 {
-    display: inline-flex;
-    width: 88px;
-    height: 31px;
-    border: 1px solid #000;
-    font: 800 10px/1.05 var(--font-mono);
-    text-transform: uppercase;
-    overflow: hidden;
-  }
-  .badge88 b {
-    background: var(--navy);
-    color: #fff;
-    display: grid;
-    place-items: center;
-    padding: 0 4px;
-  }
-  .badge88 span {
-    flex: 1;
-    display: grid;
-    place-items: center;
-    text-align: center;
-    padding: 0 3px;
-    color: var(--navy);
-    background-color: var(--yellow);
-    background-image: linear-gradient(
-      100deg,
-      transparent 30%,
-      rgb(255 255 255 / 0.75) 50%,
-      transparent 70%
-    );
-    background-size: 250% 100%;
-    animation: badge-shine 2.4s steps(12) infinite;
-  }
-  .badge88.blue span {
-    background-color: #8fb3ff;
-  }
-  .badge88.mint span {
-    background-color: var(--mint);
-  }
-  .badge88.coral span {
-    background-color: var(--coral);
-  }
-
+  /* blinking NEW tag */
   .blinkie {
     display: inline-block;
     font: 800 11px var(--font-mono);
@@ -385,27 +405,6 @@ html.dark {
     color: #7fff7f;
     padding: 2px 6px;
     letter-spacing: 0.15em;
-  }
-
-  /* post number tiles */
-  .post-thumb {
-    border: 1px solid var(--panel-line);
-    display: grid;
-    place-items: center;
-    text-align: center;
-    color: #fff;
-    font: 700 11px/1.2 var(--font-mono);
-    padding: 6px;
-    text-decoration: none;
-  }
-  .post-thumb:visited {
-    color: #fff;
-  }
-  .post-thumb b {
-    display: block;
-    font: 800 26px/1 var(--font-display);
-    font-stretch: 80%;
-    margin-bottom: 3px;
   }
 
   /* article body */
@@ -560,14 +559,6 @@ html.dark {
   }
 }
 
-@keyframes badge-shine {
-  from {
-    background-position: 150% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
 @keyframes blink {
   to {
     visibility: hidden;
@@ -584,7 +575,6 @@ html.dark {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .badge88 span,
   .blinkie,
   .mailgif,
   .construct {

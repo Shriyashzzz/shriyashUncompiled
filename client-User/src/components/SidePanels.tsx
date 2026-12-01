@@ -9,7 +9,14 @@ export function HirePanel({ on }: { on: "home" | "post" }) {
   const { about } = useAbout();
   const blurb = on === "home" ? about?.homeHireBlurb : about?.postHireBlurb;
   return (
-    <Panel title="Hire this portal">
+    <Panel
+      title={
+        <>
+          Hire Shriyash{" "}
+          <span className="stamp stamp-on-bar ml-1.5 align-[1px]">AUTHOR</span>
+        </>
+      }
+    >
       <div className="p-2.5">
         <p className="mb-2">
           {blurb ?? "Open to internships and junior roles."}

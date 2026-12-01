@@ -5,6 +5,7 @@ import { RootState } from "../store/store";
 import { switchTheme } from "../store/themeSlice";
 import { DropDown } from "./DropDown";
 import { SearchPost } from "./SearchComponents/SearchPost";
+import { RssIcon } from "./RssIcon";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
   `px-2 whitespace-nowrap text-white no-underline hover:underline ${isActive ? "font-bold" : ""}`;
@@ -28,8 +29,8 @@ export function Header() {
             Shriyash Uncompiled<span className="text-yellow">!</span>
           </strong>
           <small className="mt-1.5 block text-xs text-white">
-            Shriyash's portal to the information superhighway · now with 0%
-            downtime*
+            A dev blog about backend, emulation hacks &amp; side projects · now
+            with 0% downtime*
           </small>
         </NavLink>
         <SearchPost />
@@ -56,7 +57,7 @@ export function Header() {
               viewTransition
               className="bg-yellow text-navy !border-l-0 px-1.5 font-bold whitespace-nowrap no-underline hover:underline"
             >
-              Hire this portal
+              Hire me
             </NavLink>
           </li>
           <li>
@@ -78,6 +79,10 @@ export function Header() {
         </ul>
 
         <div className="flex items-center gap-2">
+          <a href="/api/rss.xml" className="rss-btn" title="Subscribe via RSS">
+            <RssIcon />
+            RSS
+          </a>
           <button
             onClick={() => dispatch(switchTheme())}
             className="inline-flex items-center gap-1.5 border border-white/50 bg-transparent px-2 py-0.5 font-mono text-xs text-white hover:bg-white/10"

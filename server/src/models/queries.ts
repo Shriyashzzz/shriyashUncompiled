@@ -69,6 +69,11 @@ class Queries {
         posts: page.map(({ content, ...post }) => ({
           ...post,
           excerpt: content.slice(0, 600),
+          // same rule as the post page: ~200 words a minute, at least 1
+          readMinutes: Math.max(
+            1,
+            Math.round(content.split(/\s+/).filter(Boolean).length / 200),
+          ),
         })),
         nextCursor:
           last && hasMore ? `${last.createdAt.toISOString()}_${last.id}` : null,

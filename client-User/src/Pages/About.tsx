@@ -91,7 +91,7 @@ export function About() {
           </div>
         </Panel>
 
-        <Panel title="Welcome to my homepage!">
+        <Panel title="Welcome to my blog!">
           <div className="article-prose px-4 pt-5 pb-6 sm:px-8.5">
             <CmsMarkdown>{about.welcome}</CmsMarkdown>
           </div>
