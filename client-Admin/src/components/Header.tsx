@@ -1,96 +1,129 @@
-import terminal from "../assets/terminal.svg";
 import { useDispatch, useSelector } from "react-redux";
+import { NavLink, useNavigate } from "react-router";
+import {
+  ExternalLinkIcon,
+  MoonIcon,
+  PlusIcon,
+  SunIcon,
+} from "@radix-ui/react-icons";
 import { RootState } from "../store/store";
-import { useEffect } from "react";
-import { NavLink } from "react-router";
-import { isAuth, isNotAuth } from "../store/authSlice";
-import { UserType } from "../vite-env";
-import { Button } from "@radix-ui/themes";
-import { useNavigate } from "react-router";
+import { switchTheme } from "../store/themeSlice";
+import { BLOG_URL } from "../util/blog";
 
-interface CheckAuthResposne {
-  message: string;
-  user: UserType;
-}
+const navLink = ({ isActive }: { isActive: boolean }) =>
+  `px-2 whitespace-nowrap text-white no-underline hover:underline ${isActive ? "font-bold" : ""}`;
 
 export function Header() {
-  const dispatch = useDispatch();
   const auth = useSelector((state: RootState) => state.auth.value);
+  const theme = useSelector((state: RootState) => state.theme.value);
+  const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const getInitialAuthState = async () => {
-      const response = await fetch("/api/auth/me/admin", {
-        method: "GET",
-        credentials: "include",
-      });
-
-      if (!response.ok) return;
-      const data: CheckAuthResposne = await response.json();
-      dispatch(isAuth(data.user));
-    };
-
-    getInitialAuthState();
-  }, []);
-
-  const logOutAdmin = async () => {
-    if (!auth) return;
-    try {
-      const response = await fetch("/api/auth/logout", {
-        credentials: "include",
-        method: "DELETE",
-      });
-      if (!response.ok) {
-        navigate("/error", {
-          state: {
-            title: "Error",
-            message: "Unable to Log out, bad server response ",
-          },
-        });
-        return;
-      }
-      dispatch(isNotAuth());
-      navigate("/login", { viewTransition: true });
-    } catch (e) {
-      navigate("/error", {
-        state: {
-          title: "CLient-Admin Error",
-          message: "Unable to Log out, bad client-admin error",
-        },
-      });
-      return;
-    }
+  // go to the login page first so an open editor can warn about unsaved changes.
+  // the login page does the actual logout when it gets { logout: true }
+  const logOutAdmin = () => {
+    navigate("/login", { state: { logout: true }, viewTransition: true });
   };
 
   return (
-    <header className="flex w-full flex-row items-center justify-between border-b-2 border-green-800 px-6 py-2">
-      <NavLink
-        to="/"
-        viewTransition={true}
-        className="flex flex-row items-center gap-2"
-      >
-        <img src={terminal} alt="blog logo" className="size-10" />
-        <p className="m-0 p-0 font-[Nabla] text-sm  sm:text-xl text-green-600 sm:text-xl">
-          &lt;Shriyash Uncompiled / &gt;{" "}
-          <em className="text-sm dark:text-gray-400 ">admin</em>
-        </p>
-      </NavLink>
-
-      <div className="flex items-center justify-center gap-4">
-        {auth && !auth.isAuthenticated && (
-          <ul>
-            <NavLink className="cursor-pointer" to="/login">
-              <Button color="green"> Log in</Button>
+    <header>
+      <div className="masthead bg-mast flex flex-wrap items-center justify-between gap-3 px-4.5 py-3 text-white">
+        <NavLink
+          to="/"
+          viewTransition
+          className="block text-white no-underline"
+        >
+          <strong className="font-display block text-[26px] leading-none font-extrabold tracking-[-0.03em] [font-stretch:85%]">
+            Shriyash Uncompiled<span className="text-yellow">!</span>
+          </strong>
+          <small className="mt-1 block text-xs text-white">
+            Webmaster Control Panel · authorized personnel and rubber ducks only
+          </small>
+        </NavLink>
+        {auth.isAuthenticated && (
+          <div className="flex flex-wrap items-center gap-2">
+            <NavLink
+              to="/new/post"
+              viewTransition
+              className="btn-yellow inline-flex items-center gap-1.5 no-underline"
+            >
+              <PlusIcon aria-hidden="true" /> NEW POST
             </NavLink>
-          </ul>
-        )}
-        {auth && auth.isAuthenticated && (
-          <Button color="green" onClick={logOutAdmin}>
-            {" "}
-            Log Out
-          </Button>
+            <NavLink
+              to="/new/newsletter"
+              viewTransition
+              className="inline-flex items-center gap-1.5 border border-white/60 px-2.5 py-[6px] font-mono text-xs font-bold text-white no-underline hover:bg-white/10"
+            >
+              <PlusIcon aria-hidden="true" /> New newsletter
+            </NavLink>
+          </div>
         )}
       </div>
+
+      <nav
+        aria-label="Main"
+        className="channel-nav bg-bar flex flex-wrap items-center justify-between gap-2.5 border-t border-white/25 px-4.5 py-1.5 text-xs text-white"
+      >
+        <ul className="flex flex-wrap items-center gap-y-1 [&>li+li>a]:border-l [&>li+li>a]:border-white/65 [&>li:first-child>a]:pl-0">
+          {auth.isAuthenticated ? (
+            <>
+              <li>
+                <NavLink to="/" end viewTransition className={navLink}>
+                  Posts
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
+                  to="/home/newsletters"
+                  viewTransition
+                  className={navLink}
+                >
+                  Newsletters
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/about" viewTransition className={navLink}>
+                  About page
+                </NavLink>
+              </li>
+              <li>
+                <a
+                  href={BLOG_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${navLink({ isActive: false })} inline-flex items-center gap-1`}
+                >
+                  View the blog <ExternalLinkIcon aria-hidden="true" />
+                </a>
+              </li>
+            </>
+          ) : (
+            <li>
+              <span className="px-0">
+                Members of the public, please use the front door.
+              </span>
+            </li>
+          )}
+        </ul>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => dispatch(switchTheme())}
+            className="inline-flex items-center gap-1.5 border border-white/50 bg-transparent px-2 py-0.5 font-mono text-xs text-white hover:bg-white/10"
+          >
+            {theme === "light" ? <MoonIcon /> : <SunIcon />}
+            {theme === "light" ? "After hours" : "Day mode"}
+          </button>
+          {auth.isAuthenticated && (
+            <button
+              onClick={logOutAdmin}
+              className="border border-white/50 bg-transparent px-2 py-0.5 font-mono text-xs text-white hover:bg-white/10"
+            >
+              Log out {auth.user?.username ? `(${auth.user.username})` : ""}
+            </button>
+          )}
+        </div>
+      </nav>
     </header>
   );
 }

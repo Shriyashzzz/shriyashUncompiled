@@ -200,25 +200,15 @@ class AdminQueries {
     isDraft: boolean,
   ): Promise<QueryResponse<{ letter: NewsLetter }>> {
     try {
-      let updatedLetter;
-      if (html) {
-        updatedLetter = await prisma.newsLetter.update({
-          where: { id: id },
-          data: { html: html },
-        });
-      }
-      if (subject) {
-        updatedLetter = await prisma.newsLetter.update({
-          where: { id: id },
-          data: { subject: subject },
-        });
-      }
-      if (isDraft) {
-        updatedLetter = await prisma.newsLetter.update({
-          where: { id: id },
-          data: { draft: isDraft },
-        });
-      }
+      // only update the fields that were sent
+      const updatedLetter = await prisma.newsLetter.update({
+        where: { id: id },
+        data: {
+          ...(html ? { html } : {}),
+          ...(subject ? { subject } : {}),
+          ...(typeof isDraft === "boolean" ? { draft: isDraft } : {}),
+        },
+      });
 
       if (updatedLetter) {
         return {

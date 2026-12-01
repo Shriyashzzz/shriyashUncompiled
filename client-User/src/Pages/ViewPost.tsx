@@ -1,30 +1,28 @@
-import { useParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useParams } from "react-router";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import useFetch from "../hooks/useFetch";
-import { useEffect, useState } from "react";
-import { Navigate } from "react-router";
-import { MySpinner } from "../components/MySpinner";
 import rehypeHighlight from "rehype-highlight";
+import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
 import "highlight.js/styles/github-dark.css";
-import { AuthorCard } from "../components/AuthorCard";
+import useFetch from "../hooks/useFetch";
+import { useSiteStats } from "../hooks/usePosts";
+import { MySpinner } from "../components/MySpinner";
 import { Comment, ViewComments } from "../components/ViewComment";
 import { AddComment } from "../components/AddComment";
 import { PostInteractToolBox } from "../components/PostInteractToolBox";
-import { useRef } from "react";
-import { HeartFilledIcon } from "@radix-ui/react-icons";
-import { CalendarIcon } from "@radix-ui/react-icons";
-import { iso8061DateParser } from "../utils/ISO8061DateParser";
-import { LovePost } from "../components/LovePost";
-import rehypeRaw from "rehype-raw";
-import rehypeSanitize from "rehype-sanitize";
 import SubNewsLetter from "../components/NewsLetter";
-import { GoTop } from "../components/GoTop";
+import { Panel } from "../components/Panel";
+import { HirePanel } from "../components/SidePanels";
+import { ArrowDownIcon } from "@radix-ui/react-icons";
+import { iso8061DateParser } from "../utils/ISO8061DateParser";
+import { markPostRead, postNumber, readingMinutes } from "../utils/postUtils";
+import AuthorIcon from "../assets/icons/authorIcon.jpg";
 
 export interface Author {
   id: number;
   username: string;
-  email: string;
   role: "Admin" | "User";
 }
 
@@ -44,11 +42,32 @@ interface PostResponse {
   post: Post;
 }
 
+function UpNext({ currentId }: { currentId: number }) {
+  const { stats } = useSiteStats();
+  const others = (stats?.latest ?? [])
+    .filter((p) => p.id !== currentId)
+    .slice(0, 3);
+  if (others.length === 0) return null;
+  return (
+    <Panel title="Up next">
+      <ol className="dotted-list">
+        {others.map((p) => (
+          <li key={p.id}>
+            <Link to={`/viewpost/${p.id}`} viewTransition className="text-xs">
+              {p.title}
+            </Link>
+            <em className="meta not-italic">{postNumber(p.id)}</em>
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
 export function ViewPost() {
   const commentBoxRef = useRef<HTMLTextAreaElement | null>(null);
   const viewCommentRef: React.RefObject<HTMLElement | null> = useRef(null);
   const { postid } = useParams();
-  const [post, setPost] = useState<Post>();
   const { data, loading, error } = useFetch<PostResponse>(
     `/api/post/${postid}`,
     {
@@ -57,21 +76,28 @@ export function ViewPost() {
     },
   );
   const [commentAddedTrigger, setCommentAddedTrigger] = useState(0);
-
   const [postLoveNum, setPostLoveNum] = useState<number | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
+  const post = data?.post;
 
   useEffect(() => {
-    if (data) {
-      setPost(data.post);
-      setComments(data.post.comments);
-      setPostLoveNum(data.post._count.loves);
+    if (post) {
+      setComments(post.comments);
+      setPostLoveNum(post._count.loves);
+      markPostRead(post.id);
+      document.title = `${post.title} · Shriyash Uncompiled`;
     }
-  }, [data]);
+    return () => {
+      document.title = "Shriyash Uncompiled";
+    };
+  }, [post]);
 
   useEffect(() => {
     if (commentAddedTrigger > 0) {
-      viewCommentRef.current?.scrollIntoView({ behavior: "smooth" });
+      viewCommentRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
     }
   }, [commentAddedTrigger]);
 
@@ -80,74 +106,121 @@ export function ViewPost() {
       <Navigate
         to="/errorpage"
         state={{
-          title: "OPPS WE GOT THE ERROR: 500",
-          message: "Could not fetch the Post",
+          title: "Couldn't fetch that post.",
+          message: "It might not exist, or the server tripped over something.",
         }}
-        replace //stops the user from hitting "back" and landing on a broken/errored page
+        replace
       />
     );
   }
-  if (loading || !post) {
-    return <MySpinner />;
-  }
+  if (loading || !post) return <MySpinner />;
+
+  const minutes = readingMinutes(post.content);
+  const cups = Math.max(1, Math.round(minutes / 5));
+  const focusComment = () => {
+    commentBoxRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+    commentBoxRef.current?.focus({ preventScroll: true });
+  };
+
   return (
-    <div className="flex w-full flex-col gap-5 lg:w-4/5 lg:flex-row">
-      <PostInteractToolBox
-        commentBoxRef={commentBoxRef}
-        post={post}
-        setPostLoveNum={setPostLoveNum}
-      />
-      <section className="w-full min-w-0">
-        <div className="prose prose-headings:dark:text-white dark:prose-invert prose-p:text-base sm:prose-p:text-xl prose-pre:max-h-120 mx-auto flex w-full max-w-full flex-col bg-gray-200 p-4 leading-relaxed sm:p-6 dark:bg-gray-900 dark:text-white">
-          <div className="mb-2 h-fit">
-            <h1 className="mb-1 w-full p-0">{post.title}</h1>
-            <em className="mb-2 rotate-270 italic dark:text-gray-300">
-              by Shriyash Ghimrie
-            </em>
-          </div>
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <HeartFilledIcon color="green" /> {postLoveNum}
-            </div>
-            <div className="flex items-center gap-2">
-              <CalendarIcon color="green" /> {iso8061DateParser(post.createdAt)}
-            </div>
-          </div>
-          <section>
-            <Markdown
-              rehypePlugins={[rehypeRaw, rehypeSanitize, rehypeHighlight]}
-              remarkPlugins={[remarkGfm]}
-            >
-              {post.content}
-            </Markdown>
-            <div className="flex w-full justify-between not-md:flex-row-reverse">
-              <div className="flex flex-row-reverse justify-end gap-4 not-md:flex-col">
-                <LovePost
-                  post={post}
-                  setPostLoveNum={setPostLoveNum}
-                  size="4"
-                  color="green"
+    <>
+      <nav
+        aria-label="Breadcrumb"
+        className="text-ink-soft px-0.5 pb-2 text-xs"
+      >
+        <Link to="/" viewTransition>
+          Shriyash Uncompiled
+        </Link>{" "}
+        ›{" "}
+        <Link to="/" viewTransition>
+          The Archive
+        </Link>{" "}
+        › Post {postNumber(post.id)}
+      </nav>
+
+      <div className="grid gap-2.5 md:grid-cols-[minmax(0,1fr)_250px]">
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <Panel
+            as="article"
+            title={`Post ${postNumber(post.id)}`}
+            aside={`${minutes} min read · about ${cups} cup${cups > 1 ? "s" : ""} of coffee`}
+          >
+            <div className="px-4 pt-5 pb-6 sm:px-8.5 sm:pt-6.5 sm:pb-7.5">
+              <h1 className="font-display mb-2.5 max-w-[24ch] text-[30px] leading-[1.04] font-extrabold tracking-[-0.025em] text-balance [font-stretch:85%] sm:text-[40px]">
+                {post.title}
+              </h1>
+              <div className="meta border-rule mb-5.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b pb-4 text-[13px]">
+                <img
+                  src={AuthorIcon}
+                  alt=""
+                  className="border-panel-line size-7 rounded-full border object-cover"
                 />
-                <GoTop className="" size="4" color="green" />
+                <span>
+                  by <strong className="text-ink">Shriyash Ghimire</strong>
+                </span>
+                <span>{iso8061DateParser(post.createdAt)}</span>
+                <span>{post.viewCount.toLocaleString()} reads</span>
+                <span>{postLoveNum ?? 0} loves</span>
+                <span className="stamp stamp-mint">
+                  FACT-CHECKED BY A RUBBER DUCK
+                </span>
               </div>
-              <SubNewsLetter className={"w-100 justify-start not-md:w-60"} />
+
+              <div className="article-prose">
+                <Markdown
+                  rehypePlugins={[rehypeRaw, rehypeSanitize, rehypeHighlight]}
+                  remarkPlugins={[remarkGfm]}
+                >
+                  {post.content}
+                </Markdown>
+              </div>
+
+              <div className="meta border-rule mt-7 flex flex-wrap items-center justify-between gap-2.5 border-t pt-4">
+                <span>Thanks for reading all the way down here.</span>
+                <button className="btn" onClick={focusComment}>
+                  Sign the guestbook <ArrowDownIcon aria-hidden="true" />
+                </button>
+              </div>
             </div>
-          </section>
+          </Panel>
+
+          <Panel
+            id="guestbook"
+            title="Guestbook"
+            aside={`${comments.length} ${comments.length === 1 ? "entry" : "entries"} · please be nicer than YouTube`}
+          >
+            <AddComment
+              postId={post.id}
+              setComments={setComments}
+              commentBoxRef={commentBoxRef}
+              onCommentAdded={() => setCommentAddedTrigger((n) => n + 1)}
+            />
+            <ViewComments
+              viewCommentRef={viewCommentRef}
+              comments={comments}
+              setComments={setComments}
+            />
+          </Panel>
         </div>
-        <div className="flex flex-col gap-4 pb-2">
-          <AddComment
-            postId={post.id}
-            setComments={setComments}
-            commentBoxRef={commentBoxRef}
-            onCommentAdded={() => setCommentAddedTrigger((n) => n + 1)}
-          />
-          <ViewComments
-            viewCommentRef={viewCommentRef}
-            comments={comments}
-            setComments={setComments}
-          />
-        </div>
-      </section>
-    </div>
+
+        <aside aria-label="Post tools">
+          <div className="flex flex-col gap-2.5 md:sticky md:top-2.5">
+            <PostInteractToolBox
+              commentBoxRef={commentBoxRef}
+              postId={post.id}
+              loveCount={postLoveNum}
+              commentCount={comments.length}
+              setPostLoveNum={setPostLoveNum}
+            />
+            <HirePanel on="post" />
+            <UpNext currentId={post.id} />
+            <SubNewsLetter compact />
+          </div>
+        </aside>
+      </div>
+    </>
   );
 }

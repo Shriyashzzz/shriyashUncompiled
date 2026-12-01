@@ -32,31 +32,103 @@ interface PostTitleQueryResponse {
 }
 
 class Queries {
-  async getPublishedPosts() {
+  // published posts, one page at a time, newest first.
+  // only sends the start of the markdown (for the excerpt) and counts, not full content/comments
+  // the cursor is the last post the client has ("<createdAt ISO>_<id>"). comparing on
+  // createdAt and id still works if that post was unpublished or deleted in the meantime
+  async getPublishedPosts(cursor?: { createdAt: Date; id: number }, take = 10) {
     try {
-      const getPosts = await prisma.post.findMany({
+      const rows = await prisma.post.findMany({
         where: {
           published: true,
+          ...(cursor
+            ? {
+                OR: [
+                  { createdAt: { lt: cursor.createdAt } },
+                  { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+                ],
+              }
+            : {}),
         },
-        orderBy: {
-          createdAt: "desc",
-        },
-        include: {
-          _count: {
-            select: { loves: true },
-          },
-          comments: {
-            select: {
-              id: true,
-              postId: false,
-              postedAt: true,
-              content: true,
-              author: { select: { id: true, username: true, email: true } },
-            },
-          },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: take + 1, // one extra tells us whether another page exists
+        select: {
+          id: true,
+          title: true,
+          createdAt: true,
+          viewCount: true,
+          authorId: true,
+          content: true,
+          _count: { select: { loves: true, comments: true } },
         },
       });
-      return getPosts;
+      const hasMore = rows.length > take;
+      const page = hasMore ? rows.slice(0, take) : rows;
+      const last = page.at(-1);
+      return {
+        posts: page.map(({ content, ...post }) => ({
+          ...post,
+          excerpt: content.slice(0, 600),
+        })),
+        nextCursor:
+          last && hasMore ? `${last.createdAt.toISOString()}_${last.id}` : null,
+      };
+    } catch (e) {
+      console.error(e);
+      return undefined;
+    }
+  }
+
+  // totals and top posts for the sidebar, footer and "Most Read" list
+  async getSiteStats() {
+    try {
+      const published = { published: true };
+      const listFields = {
+        id: true,
+        title: true,
+        createdAt: true,
+        viewCount: true,
+        _count: { select: { loves: true } },
+      };
+      const [postAgg, loves, comments, mostRead, mostLoved, latest] =
+        await Promise.all([
+          prisma.post.aggregate({
+            where: published,
+            _count: { _all: true },
+            _sum: { viewCount: true },
+          }),
+          prisma.postLove.count({ where: { post: published } }),
+          prisma.comment.count({ where: { post: published } }),
+          prisma.post.findMany({
+            where: published,
+            orderBy: { viewCount: "desc" },
+            take: 3,
+            select: listFields,
+          }),
+          prisma.post.findMany({
+            where: published,
+            orderBy: { loves: { _count: "desc" } },
+            take: 3,
+            select: listFields,
+          }),
+          prisma.post.findMany({
+            where: published,
+            orderBy: { createdAt: "desc" },
+            take: 4,
+            select: listFields,
+          }),
+        ]);
+      return {
+        totals: {
+          posts: postAgg._count._all,
+          reads: postAgg._sum.viewCount ?? 0,
+          loves,
+          comments,
+        },
+        mostRead,
+        mostLoved,
+        latest,
+      };
     } catch (e) {
       console.error(e);
       return undefined;
@@ -74,7 +146,7 @@ class Queries {
             },
           },
           author: {
-            select: { id: true, username: true, email: true, role: true }, // making sure password is not fetched
+            select: { id: true, username: true, role: true }, // no password or email in public responses
           },
           comments: {
             select: {
@@ -83,7 +155,7 @@ class Queries {
               postedAt: true,
               content: true,
               author: {
-                select: { id: true, username: true, email: true, role: true },
+                select: { id: true, username: true, role: true },
               },
             },
           },
@@ -197,7 +269,7 @@ class Queries {
         where: { postId: postId },
         include: {
           author: {
-            select: { id: true, username: true, email: true, role: true }, // making sure password is not fetched
+            select: { id: true, username: true, role: true }, // no password or email in public responses
           },
         },
       });
@@ -212,6 +284,7 @@ class Queries {
     const blogs = await prisma.post.findMany({
       take: 5,
       where: {
+        published: true, // don't show draft titles in public search
         title: {
           contains: searchQuery,
           mode: "insensitive",

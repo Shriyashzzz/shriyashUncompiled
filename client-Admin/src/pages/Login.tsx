@@ -1,76 +1,115 @@
-import { useSelector, useDispatch } from "react-redux";
-import { RootState } from "../store/store";
-import { useNavigate } from "react-router";
 import { useEffect, useRef, useState } from "react";
-import { Form } from "react-router";
-import blogLogo from "../assets/terminal.svg";
-import { isAuth } from "../store/authSlice";
-import { LoginPageCallOut } from "../components/LoginPageCallout";
-interface AdminRequestBody {
-  email: string;
-  password: string;
-}
+import { useDispatch, useSelector } from "react-redux";
+import { Form, Navigate, useLocation, useNavigate } from "react-router";
+import { RootState } from "../store/store";
+import { isAuth, isNotAuth } from "../store/authSlice";
+import { Panel } from "../components/Panel";
+import { BLOG_URL } from "../util/blog";
 
 export function LoginPage() {
   const auth = useSelector((state: RootState) => state.auth.value);
   const dispatch = useDispatch();
   const emailRef = useRef<HTMLInputElement>(null);
   const passRef = useRef<HTMLInputElement>(null);
-  const [invalidMessage, setInvalidMessage] = useState<string | null>(null);
+  const [invalidMessage, setInvalidMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const location = useLocation();
   const navigate = useNavigate();
+  const loggingOut = Boolean(location.state?.logout);
 
+  // the header's "Log out" button sends us here with { logout: true }
+  const logoutStarted = useRef(false);
   useEffect(() => {
-    if (auth.isAuthenticated) {
-      navigate("/");
-      return;
-    }
-  }, [auth]);
+    // the ref stops React's dev double-run from logging out twice
+    if (!loggingOut || logoutStarted.current) return;
+    logoutStarted.current = true;
+    const logout = async () => {
+      try {
+        const response = await fetch("/api/auth/logout", {
+          credentials: "include",
+          method: "DELETE",
+        });
+        if (!response.ok) {
+          navigate("/error", {
+            replace: true,
+            state: {
+              title: "Couldn't log you out",
+              message: "The server said no. Try again.",
+            },
+          });
+          return;
+        }
+        dispatch(isNotAuth());
+        navigate("/login", { replace: true, state: null });
+      } catch {
+        navigate("/error", {
+          replace: true,
+          state: {
+            title: "Couldn't log you out",
+            message: "Couldn't reach the server.",
+          },
+        });
+      }
+    };
+    logout();
+  }, [loggingOut, dispatch, navigate]);
+
+  if (loggingOut)
+    return <p className="field-hint p-6 text-center">Logging out...</p>;
+  if (auth.isAuthenticated) return <Navigate to="/" replace />;
 
   const formOnSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
-    if (!emailRef.current || !passRef.current) {
-      return;
+    if (!emailRef.current || !passRef.current || submitting) return;
+    setSubmitting(true);
+    setInvalidMessage("");
+    try {
+      const response = await fetch("/api/auth/admin/login", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          email: emailRef.current.value,
+          password: passRef.current.value,
+        }),
+      });
+      if (!response.ok) {
+        setInvalidMessage(
+          "Wrong email or password, or this account isn't an admin.",
+        );
+        return;
+      }
+      const data = await response.json();
+      dispatch(isAuth(data.user));
+    } catch {
+      setInvalidMessage("Couldn't reach the server. Try again in a moment.");
+    } finally {
+      setSubmitting(false);
     }
-    const adminReqBody: AdminRequestBody = {
-      email: emailRef.current.value,
-      password: passRef.current.value,
-    };
-
-    const response = await fetch("/api/auth/admin/login", {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(adminReqBody),
-    });
-    // if invalid login
-    if (!response.ok) {
-      setInvalidMessage("Invalid email or username");
-      return;
-    }
-    // if valid login
-    const data = await response.json();
-    dispatch(isAuth(data.user));
-    return;
   };
 
   return (
-    <div className="flex min-h-full flex-col  px-6 py-12 text-black lg:px-8 dark:text-amber-50">
-      <div className="sm:mx-auto sm:w-full sm:max-w-sm  ">
-        <h2 className="mt-10 text-center text-2xl/9 font-bold tracking-tight">
-          Sign in to your account
-        </h2>
-      </div>
-      <LoginPageCallOut />
-      <div className="mt-4 sm:mx-auto sm:w-full sm:max-w-sm">
-        <Form onSubmit={(e) => formOnSubmit(e)} className="space-y-6">
-          <div>
-            <label htmlFor="email" className="block text-sm/6 font-medium">
-              <p>Email address</p>
-            </label>
-            <div className="mt-2">
+    <div className="mx-auto w-full max-w-[420px] py-6">
+      <Panel title="Webmaster Login" aside="staff only">
+        <div className="p-4 sm:p-5">
+          <h1 className="font-display mb-1 text-[28px] leading-[1.05] font-extrabold tracking-[-0.02em] [font-stretch:85%]">
+            Back to work, webmaster.
+          </h1>
+          <p className="field-hint mb-4">
+            This is the admin side. Here to read?{" "}
+            <a href={BLOG_URL} target="_blank" rel="noopener noreferrer">
+              The blog is over here
+            </a>
+            .
+          </p>
+          <Form onSubmit={formOnSubmit} className="grid gap-3">
+            <div>
+              <label htmlFor="email" className="field-label">
+                E-mail address
+              </label>
               <input
                 ref={emailRef}
                 id="email"
@@ -78,18 +117,13 @@ export function LoginPage() {
                 name="email"
                 required
                 autoComplete="email"
-                className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6"
+                className="field-input"
               />
             </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between">
-              <label htmlFor="password" className="block text-sm/6 font-medium">
+            <div>
+              <label htmlFor="password" className="field-label">
                 Password
               </label>
-            </div>
-            <div className="mt-2">
               <input
                 ref={passRef}
                 id="password"
@@ -97,24 +131,24 @@ export function LoginPage() {
                 name="password"
                 required
                 autoComplete="current-password"
-                className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6"
+                className="field-input"
               />
             </div>
-          </div>
-
-          <div>
             <button
               type="submit"
-              className="flex w-full cursor-pointer justify-center rounded-md bg-green-400 px-3 py-1.5 text-sm/6 font-semibold hover:bg-green-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+              className="btn justify-center"
+              disabled={submitting}
             >
-              Sign in
+              {submitting ? "Logging in..." : "Log in"}
             </button>
-          </div>
-        </Form>
-        <div className="flex flex-col items-center justify-center gap-2 pt-3">
-          <p className="text-red-500">{invalidMessage}</p>
+          </Form>
+          {invalidMessage && (
+            <p role="alert" className="text-down mt-3 text-center text-[13px]">
+              {invalidMessage}
+            </p>
+          )}
         </div>
-      </div>
+      </Panel>
     </div>
   );
 }

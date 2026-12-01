@@ -1,11 +1,9 @@
-import { Form, useNavigate } from "react-router";
-import blogLogo from "../assets/icons/terminal.svg";
-import { useState, useRef } from "react";
-import { useDispatch } from "react-redux";
+import { Form, Link, useNavigate } from "react-router";
+import { useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { isAuth, isNotAuth } from "../store/authSlice";
 import { RootState } from "../store/store";
-import { useSelector } from "react-redux";
-import { Link } from "react-router";
+import { Panel } from "../components/Panel";
 
 interface UserRequestBody {
   email: string;
@@ -13,7 +11,8 @@ interface UserRequestBody {
 }
 
 export function LoginPage() {
-  const [invalidMesasge, setInvalidMessage] = useState<string>("");
+  const [invalidMessage, setInvalidMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const emailRef = useRef<HTMLInputElement>(null);
   const passRef = useRef<HTMLInputElement>(null);
@@ -24,52 +23,52 @@ export function LoginPage() {
 
   const onSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
-    if (!emailRef.current || !passRef.current) {
-      return;
+    if (!emailRef.current || !passRef.current || submitting) return;
+    const userReqBody: UserRequestBody = {
+      email: emailRef.current.value,
+      password: passRef.current.value,
+    };
+    setSubmitting(true);
+    setInvalidMessage("");
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(userReqBody),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        if (auth) dispatch(isNotAuth());
+        setInvalidMessage(
+          data?.message ?? `Couldn't log you in (${response.status}).`,
+        );
+        return;
+      }
+      dispatch(isAuth(data.user));
+      await navigate("/");
+    } catch {
+      setInvalidMessage("Couldn't reach the server. Try again in a moment.");
+    } finally {
+      setSubmitting(false);
     }
-    const email = emailRef.current.value;
-    const password = passRef.current.value;
-    const userReqBody: UserRequestBody = { email: email, password: password };
-    const response = await fetch("/api/auth/login", {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(userReqBody),
-    });
-    const data = await response.json();
-    console.log(data);
-    if (!response.ok) {
-      if (auth) dispatch(isNotAuth());
-      setInvalidMessage(data.message);
-      return;
-    }
-    dispatch(isAuth(data.user));
-    await navigate("/");
   };
 
   return (
-    <div className="flex min-h-full flex-col justify-center px-6 py-12 text-black lg:px-8 dark:text-amber-50">
-      <div className="sm:mx-auto sm:w-full sm:max-w-sm">
-        <img
-          src={blogLogo}
-          alt="Shriyash Uncomiled!"
-          className="mx-auto h-10 w-auto"
-        />
-        <h2 className="mt-10 text-center text-2xl/9 font-bold tracking-tight">
-          Sign in to your account
-        </h2>
-      </div>
-
-      <div className="mt-10 sm:mx-auto sm:w-full sm:max-w-sm">
-        <Form onSubmit={(e) => onSubmit(e)} className="space-y-6">
-          <div>
-            <label htmlFor="email" className="block text-sm/6 font-medium">
-              <p>Email address</p>
-            </label>
-            <div className="mt-2">
+    <div className="mx-auto w-full max-w-[420px] py-4">
+      <Panel title="Member Login" aside="members get to love & comment">
+        <div className="p-4 sm:p-5">
+          <h1 className="font-display mb-4 text-[28px] leading-[1.05] font-extrabold tracking-[-0.02em] [font-stretch:85%]">
+            Welcome back, netizen.
+          </h1>
+          <Form onSubmit={onSubmit} className="grid gap-3">
+            <div>
+              <label htmlFor="email" className="field-label">
+                E-mail address
+              </label>
               <input
                 ref={emailRef}
                 id="email"
@@ -77,18 +76,13 @@ export function LoginPage() {
                 name="email"
                 required
                 autoComplete="email"
-                className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6"
+                className="field-input"
               />
             </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between">
-              <label htmlFor="password" className="block text-sm/6 font-medium">
+            <div>
+              <label htmlFor="password" className="field-label">
                 Password
               </label>
-            </div>
-            <div className="mt-2">
               <input
                 ref={passRef}
                 id="password"
@@ -96,33 +90,31 @@ export function LoginPage() {
                 name="password"
                 required
                 autoComplete="current-password"
-                className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6"
+                className="field-input"
               />
             </div>
-          </div>
-
-          <div>
             <button
               type="submit"
-              className="flex w-full cursor-pointer justify-center rounded-md bg-green-400 px-3 py-1.5 text-sm/6 font-semibold hover:bg-green-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+              className="btn justify-center"
+              disabled={submitting}
             >
-              Sign in
+              {submitting ? "Logging in..." : "Log in"}
             </button>
-          </div>
-        </Form>
-        <div className="flex flex-col items-center justify-center gap-2 pt-3">
-          <p className="text-red-500">{invalidMesasge}</p>
-          <div className="text-sm">
-            <Link
-              to="/signup"
-              viewTransition={true}
-              className="font-semibold hover:text-green-600"
-            >
-              Sign Up?
-            </Link>
-          </div>
+          </Form>
+          {invalidMessage && (
+            <p role="alert" className="text-down mt-3 text-center text-[13px]">
+              {invalidMessage}
+            </p>
+          )}
+          <p className="border-rule mt-4 border-t pt-3 text-center text-[13px]">
+            New here?{" "}
+            <Link to="/signup" viewTransition>
+              Get your free account
+            </Link>{" "}
+            <span className="field-hint">(no AOL CD required)</span>
+          </p>
         </div>
-      </div>
+      </Panel>
     </div>
   );
 }

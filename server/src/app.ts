@@ -14,6 +14,7 @@ import commentAdminRouter from "./adminRoutes/commentAdminRouter.js";
 import { searchRouter } from "./routes/searchRouter.js";
 import newsLetterRouter from "./adminRoutes/newsLetter.js";
 import feedbackRouter from "./routes/feedbackRouter.js";
+import aboutAdminRouter from "./adminRoutes/aboutAdminRouter.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -58,4 +59,5 @@ app.use("/api/feedback", feedbackRouter);
 app.use("/api/admin/posts", postAdminRouter);
 app.use("/api/admin/comment", commentAdminRouter);
 app.use("/api/search", searchRouter);
+app.use("/api/admin/about", aboutAdminRouter);
 app.use(errorHandler);

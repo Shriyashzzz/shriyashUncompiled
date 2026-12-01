@@ -59,7 +59,10 @@ const deleteComment = [
     const preOwnerCheck = await queries.getComment(intCommentId);
     if (!preOwnerCheck.ok)
       return next(new AppError("Could not delete the message", 400));
-    if (preOwnerCheck.comment?.authorId !== req.user?.id)
+    // the comment's author or an admin can delete it
+    const isOwner = preOwnerCheck.comment?.authorId === req.user?.id;
+    const isAdmin = req.user?.role === "Admin";
+    if (!isOwner && !isAdmin)
       return next(new AppError("Only an author can delete the message", 403));
     const response = await queries.deleteComment(intCommentId);
     if (!response.ok && response.error) return next(response.error);

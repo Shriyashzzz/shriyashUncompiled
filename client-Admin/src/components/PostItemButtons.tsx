@@ -1,68 +1,52 @@
-import { Button, Switch } from "@radix-ui/themes";
-import { ArrowRightIcon } from "@radix-ui/react-icons";
-import { SyntheticEvent } from "react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Switch } from "./Switch";
 
 interface Props {
   post: Post;
+  onChange?: (published: boolean) => void;
 }
 
-export function PostItemButton({ post }: Props) {
-  const navigate = useNavigate();
-  const [publishedState, setPublishedState] = useState(post.published);
-  const changePublishstatus = async (e: SyntheticEvent<HTMLButtonElement>) => {
-    const publish = e.currentTarget.dataset.state === "checked" ? true : false;
-    setPublishedState(!publish);
-    try {
-      const reqBody = { published: !publish };
+// publish switch for one post. flips right away and flips back if the request fails
+export function PostItemButton({ post, onChange }: Props) {
+  const [published, setPublished] = useState(post.published);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
+  const changePublishStatus = async (next: boolean) => {
+    setPublished(next);
+    onChange?.(next);
+    setSaving(true);
+    setError("");
+    try {
       const response = await fetch(`/api/admin/posts/update/${post.id}`, {
         credentials: "include",
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(reqBody),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ published: next }),
       });
-
-      if (!response.ok) {
-        const data = await response.json();
-        navigate("/error", {
-          state: {
-            title: "POST PATCH ERROR",
-            message: data.message,
-          },
-        });
-      }
-    } catch (e) {
-      navigate("/error", {
-        state: {
-          title: "POST PATCH ERROR",
-          message: "Unable to change post publish state",
-        },
-      });
+      if (!response.ok) throw new Error(String(response.status));
+    } catch {
+      setPublished(!next);
+      onChange?.(!next);
+      setError("Didn't save");
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <div className="flex  items-center justify-between ">
-      <Button
-        color="red"
-        style={{ cursor: "pointer" }}
-        onClick={() => navigate(`/edit/${post.id}`)}
-      >
-        Edit Post
-        <ArrowRightIcon />
-      </Button>
-      <span className="flex items-center gap-1 font-bold">
-        Publish:{" "}
-        <Switch
-          style={{ cursor: "pointer" }}
-          checked={publishedState}
-          onClick={(e) => changePublishstatus(e)}
-        />
-      </span>
-    </div>
+    <span className="inline-flex items-center gap-2">
+      <Switch
+        checked={published}
+        onCheckedChange={changePublishStatus}
+        disabled={saving}
+        label={`${published ? "Unpublish" : "Publish"} "${post.title}"`}
+      />
+      {error && (
+        <span role="alert" className="text-down text-xs">
+          {error}
+        </span>
+      )}
+    </span>
   );
 }

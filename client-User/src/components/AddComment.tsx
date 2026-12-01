@@ -1,12 +1,10 @@
 import { useSelector } from "react-redux";
-import { RootState } from "../store/store";
-import { TextArea } from "@radix-ui/themes";
-import { Button } from "@radix-ui/themes";
-import { PaperPlaneIcon } from "@radix-ui/react-icons";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { Dispatch, RefObject, SetStateAction } from "react";
+import { RootState } from "../store/store";
 import { Comment } from "./ViewComment";
+import { invalidateStats } from "../hooks/usePosts";
 
 interface PropData {
   postId: number;
@@ -15,31 +13,29 @@ interface PropData {
   onCommentAdded: () => void;
 }
 
+const MAX = 300;
+
 export function AddComment({
   postId,
   setComments,
   commentBoxRef,
   onCommentAdded,
 }: PropData) {
-  const auth = useSelector(
-    (state: RootState) => state.auth.value.isAuthenticated,
-  );
-  const [textValue, setTextValue] = useState<string>("");
+  const auth = useSelector((state: RootState) => state.auth.value);
+  const [textValue, setTextValue] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
-  const handleCommentBoxClick = (): void => {
-    if (!auth) navigate("/login", { viewTransition: true });
-  };
 
-  const onCommentChnage = (e: React.SyntheticEvent<{ value: string }>) => {
-    if (e.currentTarget.value.length > 300) return;
-    setTextValue(e.currentTarget.value);
-  };
-
-  const handleOnSubmit = async () => {
-    if (textValue.length <= 1) return;
-    const commentPayload = {
-      commentContent: textValue,
-    };
+  const handleOnSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!auth.isAuthenticated) {
+      navigate("/login", { viewTransition: true });
+      return;
+    }
+    if (textValue.trim().length <= 1 || submitting) return;
+    setSubmitting(true);
+    setError("");
     try {
       const response = await fetch(`/api/comment/newComment/${postId}`, {
         method: "POST",
@@ -48,40 +44,76 @@ export function AddComment({
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify(commentPayload),
+        body: JSON.stringify({ commentContent: textValue }),
       });
-      if (!response.ok) console.log("error adding comment");
+      if (!response.ok) {
+        setError("Your entry didn't save. Try again in a moment.");
+        return;
+      }
       const data = await response.json();
-      if (commentBoxRef.current) commentBoxRef.current.value = "";
+      setTextValue("");
       setComments(data.comments);
+      invalidateStats();
       onCommentAdded();
-      return;
-    } catch (e: unknown) {
-      navigate("/errorpage", {
-        state: { title: "OoOps", message: "Something went wrong" },
-      });
-      return;
+    } catch {
+      setError("Your entry didn't save. Try again in a moment.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <>
-      <div className="mt-4 flex w-full cursor-pointer flex-col gap-2">
-        <TextArea
-          ref={commentBoxRef}
-          onClick={handleCommentBoxClick}
-          value={textValue}
-          onChange={(e) => onCommentChnage(e)}
-          color={"grass"}
-          placeholder={auth ? "Add Comment" : "Please sign in to comment "}
-        />
-        <span className={`text flex justify-start ${!textValue && "hidden"}`}>
-          <Button color="amber" variant="solid" onClick={handleOnSubmit}>
-            Comment
-            <PaperPlaneIcon />
-          </Button>
-        </span>
+    <form className="p-2.5" onSubmit={handleOnSubmit}>
+      <label htmlFor="guestbook-entry" className="field-label">
+        Your entry
+      </label>
+      <textarea
+        id="guestbook-entry"
+        ref={commentBoxRef}
+        value={textValue}
+        maxLength={MAX}
+        onChange={(e) => setTextValue(e.currentTarget.value)}
+        readOnly={!auth.isAuthenticated}
+        onClick={() =>
+          !auth.isAuthenticated && navigate("/login", { viewTransition: true })
+        }
+        placeholder={
+          auth.isAuthenticated
+            ? "Leave a comment. Be nicer than a YouTube comment section."
+            : "Log in to sign the guestbook."
+        }
+        className="field-input min-h-[90px] resize-y"
+      />
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <button
+          type="submit"
+          className="btn"
+          disabled={submitting || textValue.trim().length <= 1}
+        >
+          {submitting ? "Signing..." : "Sign guestbook"}
+        </button>
+        {auth.isAuthenticated && auth.user ? (
+          <span className="field-hint">
+            Signed in as <b>{auth.user.username}</b> · {textValue.length}/{MAX}
+          </span>
+        ) : (
+          <span className="field-hint">
+            <Link to="/login" viewTransition>
+              Log in
+            </Link>{" "}
+            or{" "}
+            <Link to="/signup" viewTransition>
+              sign up
+            </Link>{" "}
+            to leave an entry.
+          </span>
+        )}
       </div>
-    </>
+      {error && (
+        <p role="alert" className="text-down mt-2 text-xs">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }

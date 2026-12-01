@@ -1,8 +1,6 @@
-import { Form, useNavigate } from "react-router";
-import blogLogo from "../assets/icons/terminal.svg";
-import { useState, useRef } from "react";
-import { Link } from "react-router";
-import { QuestionMarkCircledIcon } from "@radix-ui/react-icons";
+import { Form, Link, useNavigate } from "react-router";
+import { useRef, useState } from "react";
+import { Panel } from "../components/Panel";
 
 interface UserRequestBody {
   email: string;
@@ -20,8 +18,9 @@ interface RequestError {
 }
 
 export function SignUp() {
-  const [invalidMessage, setInvalidMessage] = useState<string>("");
-  const [errors, setErrors] = useState<Array<RequestError>>([]);
+  const [invalidMessage, setInvalidMessage] = useState("");
+  const [errors, setErrors] = useState<RequestError[]>([]);
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const emailRef = useRef<HTMLInputElement>(null);
   const passRef = useRef<HTMLInputElement>(null);
@@ -36,9 +35,10 @@ export function SignUp() {
       !usernameRef.current ||
       !cPassRef.current
     ) {
-      setInvalidMessage("All fields must be populated!");
+      setInvalidMessage("All fields must be filled in.");
       return;
     }
+    if (submitting) return;
 
     const userReqBody: UserRequestBody = {
       email: emailRef.current.value,
@@ -46,150 +46,126 @@ export function SignUp() {
       username: usernameRef.current.value,
       cpassword: cPassRef.current.value,
     };
-    const response = await fetch("/api/auth/signup", {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(userReqBody),
-    });
-    const data = await response.json();
-    console.log(data);
-    if (!response.ok) {
-      setInvalidMessage(data.message);
-      setErrors(data.errors);
-    } else {
-      navigate("/login", { viewTransition: true });
+    setSubmitting(true);
+    setInvalidMessage("");
+    setErrors([]);
+    try {
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(userReqBody),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setInvalidMessage(
+          data?.message ?? `Couldn't create your account (${response.status}).`,
+        );
+        setErrors(data?.errors ?? []);
+      } else {
+        navigate("/login", { viewTransition: true });
+      }
+    } catch {
+      setInvalidMessage("Couldn't reach the server. Try again in a moment.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
+  const fields: {
+    id: string;
+    label: string;
+    type: string;
+    ref: React.RefObject<HTMLInputElement | null>;
+    auto?: string;
+  }[] = [
+    {
+      id: "username",
+      label: "Username",
+      type: "text",
+      ref: usernameRef,
+      auto: "username",
+    },
+    {
+      id: "email",
+      label: "E-mail address",
+      type: "email",
+      ref: emailRef,
+      auto: "email",
+    },
+    {
+      id: "password",
+      label: "Password",
+      type: "password",
+      ref: passRef,
+      auto: "new-password",
+    },
+    {
+      id: "cpassword",
+      label: "Confirm password",
+      type: "password",
+      ref: cPassRef,
+      auto: "new-password",
+    },
+  ];
+
   return (
-    <div className="flex flex-col items-center justify-center">
-      <section className="mx-auto flex min-h-full flex-col justify-center px-6 py-12 text-black lg:px-8 dark:text-amber-50">
-        <div className="sm:mx-auto sm:w-full sm:max-w-sm">
-          <img
-            src={blogLogo}
-            alt="Shriyash Uncomiled!"
-            className="mx-auto h-10 w-auto"
-          />
-          <h2 className="mt-10 text-center text-2xl/9 font-bold tracking-tight">
-            Create your new Account!
-          </h2>
-        </div>
-
-        <div className="mt-10 sm:mx-auto sm:w-full sm:max-w-sm">
-          <Form onSubmit={(e) => onSubmit(e)} className="space-y-6">
-            <div>
-              <label htmlFor="username" className="block text-sm/6 font-medium">
-                <p>Username</p>
-              </label>
-              <div className="mt-2">
-                <input
-                  ref={usernameRef}
-                  id="username"
-                  type="text"
-                  name="username"
-                  required
-                  className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="email" className="block text-sm/6 font-medium">
-                <p>Email address</p>
-              </label>
-              <div className="mt-2">
-                <input
-                  ref={emailRef}
-                  id="email"
-                  type="email"
-                  name="email"
-                  required
-                  autoComplete="email"
-                  className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="password"
-                  className="block text-sm/6 font-medium"
-                >
-                  Password
+    <div className="mx-auto w-full max-w-[420px] py-4">
+      <Panel title="Sign Up" aside="free forever, no trial CD">
+        <div className="p-4 sm:p-5">
+          <h1 className="font-display mb-4 text-[28px] leading-[1.05] font-extrabold tracking-[-0.02em] [font-stretch:85%]">
+            Get your free Uncompiled! account
+          </h1>
+          <Form onSubmit={onSubmit} className="grid gap-3">
+            {fields.map((f) => (
+              <div key={f.id}>
+                <label htmlFor={f.id} className="field-label">
+                  {f.label}
                 </label>
-              </div>
-              <div className="mt-2">
                 <input
-                  ref={passRef}
-                  id="password"
-                  type="password"
-                  name="password"
+                  ref={f.ref}
+                  id={f.id}
+                  name={f.id}
+                  type={f.type}
                   required
-                  autoComplete="current-password"
-                  className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6"
+                  autoComplete={f.auto}
+                  className="field-input"
                 />
               </div>
-            </div>
-            <div>
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="cpassword"
-                  className="block text-sm/6 font-medium"
-                >
-                  Confirm Password
-                </label>
-              </div>
-              <div className="mt-2">
-                <input
-                  ref={cPassRef}
-                  id="cpassword"
-                  type="password"
-                  name="cpassword"
-                  required
-                  className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6"
-                />
-              </div>
-            </div>
-            <div>
-              <button
-                type="submit"
-                className="flex w-full cursor-pointer justify-center rounded-md bg-green-400 px-3 py-1.5 text-sm/6 font-semibold hover:bg-green-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
-              >
-                Sign Up
-              </button>
-            </div>
-          </Form>
-          <div className="flex flex-col items-center justify-center gap-2 pt-3">
-            <div className="text-sm">
-              <Link
-                to="/login"
-                viewTransition={true}
-                className="font-semibold hover:text-green-600"
-              >
-                Already have an account? Log in
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-      <div className="group relative flex h-fit flex-col items-center justify-center">
-        <p className="flex cursor-pointer flex-row items-center justify-center gap-1 text-red-500">
-          {invalidMessage}{" "}
-          {invalidMessage && <QuestionMarkCircledIcon color="green" />}
-        </p>
-        {errors && errors.length > 0 && (
-          <ul className="absolute bottom-full mb-2 hidden min-w-xl rounded bg-blue-400 p-4 text-white group-hover:block">
-            {errors.map((err, idx) => (
-              <li key={idx}>{err.msg}</li>
             ))}
-          </ul>
-        )}
-      </div>
+            <button
+              type="submit"
+              className="btn justify-center"
+              disabled={submitting}
+            >
+              {submitting ? "Creating account..." : "Sign up"}
+            </button>
+          </Form>
+
+          {(invalidMessage || errors.length > 0) && (
+            <div role="alert" className="text-down mt-3 text-[13px]">
+              {invalidMessage && <p>{invalidMessage}</p>}
+              {errors.length > 0 && (
+                <ul className="mt-1 list-disc pl-5">
+                  {errors.map((err, idx) => (
+                    <li key={idx}>{err.msg}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <p className="border-rule mt-4 border-t pt-3 text-center text-[13px]">
+            Already a member?{" "}
+            <Link to="/login" viewTransition>
+              Log in
+            </Link>
+          </p>
+        </div>
+      </Panel>
     </div>
   );
 }

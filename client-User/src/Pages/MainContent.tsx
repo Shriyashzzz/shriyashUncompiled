@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { Outlet } from "react-router";
 
-export function MainContent() {
+// main page area. shows the current route, or children if passed (error page)
+export function MainContent({ children }: { children?: ReactNode }) {
   return (
-    <main className="flex h-full flex-col items-center p-5 md:p-5">
-      <Outlet />
+    <main id="main" className="p-2.5">
+      {children ?? <Outlet />}
     </main>
   );
 }

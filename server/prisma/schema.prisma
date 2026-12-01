@@ -92,3 +92,10 @@ enum Category {
   Gaming
   Entertainment
 }
+
+// editable site text (the About page), stored as JSON under a key like "about"
+model SiteContent {
+  key       String   @id
+  data      Json
+  updatedAt DateTime @updatedAt
+}

@@ -1,13 +1,11 @@
-import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
-import { RootState } from "../store/store";
-import { Spinner } from "@radix-ui/themes";
-import { useNavigate } from "react-router";
+import { useState } from "react";
+import { Link, Navigate } from "react-router";
+import { TrashIcon } from "@radix-ui/react-icons";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import useFetch from "../hooks/useFetch";
-import { Grid } from "@radix-ui/themes";
-import { MenuBar } from "../components/MenuBar";
-import { ToolBar } from "../components/Toolbar";
-import { NewsLetterItem } from "../components/NewsLetterItem";
+import { Panel } from "../components/Panel";
+import { Loading } from "../components/Loading";
+import { shortDate } from "../util/blog";
 
 export type NewsLetter = {
   id: number;
@@ -18,61 +16,143 @@ export type NewsLetter = {
 };
 
 export function Newsletters() {
-  const auth = useSelector((state: RootState) => state.auth.value);
-  const [newsletters, setNewsLetter] = useState<Array<NewsLetter>>([]);
-
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    // navigate to loginPage if admin is not authenticated
-    if (!auth.isAuthenticated) {
-      navigate("/login");
-      return;
-    }
-  }, [auth]);
-
   const { data, loading, error } = useFetch<{ data: Array<NewsLetter> }>(
     "/api/newsletter/getall",
-    { credentials: "include" },
+    {
+      credentials: "include",
+    },
   );
-  useEffect(() => {
-    if (data && data.data) {
-      setNewsLetter(data.data);
+  const [deleted, setDeleted] = useState<Set<number>>(new Set());
+  const [rowError, setRowError] = useState("");
+
+  const deleteDraft = async (l: NewsLetter) => {
+    setRowError("");
+    try {
+      const response = await fetch(`/api/newsletter/delete/${l.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      setDeleted((s) => new Set(s).add(l.id));
+    } catch {
+      setRowError(`Couldn't delete "${l.subject}". It's still there.`);
     }
-    return () => setNewsLetter([]);
-  }, [data]);
+  };
+
   if (error) {
-    navigate("/error", {
-      state: {
-        title: "Error Getting Newsletters",
-        message: "No Newsletters to Show",
-      },
-    });
-    return;
+    return (
+      <Navigate
+        to="/error"
+        state={{
+          title: "Couldn't load newsletters",
+          message: "The server didn't answer. Try refreshing.",
+        }}
+        replace
+      />
+    );
   }
-  if (loading) return <Spinner />;
+  if (loading) return <Loading label="Fetching your newsletters..." />;
+
+  const letters = [...(data?.data ?? [])]
+    .filter((l) => !deleted.has(l.id))
+    .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+  const drafts = letters.filter((l) => l.draft).length;
 
   return (
-    <section className="sm:w-4/5 w-full h-full p-5 flex flex-col justify-center items-center gap-5 ">
-      <div className=" lg:w-3/5 w-full">
-        <ToolBar def={"Newsletters"} />
-      </div>
-      <MenuBar
-        ButtonText="New Newsletter?"
-        OnClickNav="/new/newsletter"
-        BtnColor="red"
-      />
-      <Grid
-        columns="repeat(auto-fit, minmax(200px, 350px))"
-        rows="repeat(auto-fill, minmax(200px, 250px))"
-        gap="3"
-        className="w-full"
-        justify={"center"}
-      >
-        {newsletters.map((currLetter) => {
-          return <NewsLetterItem key={currLetter.id} NewsLetter={currLetter} />;
-        })}
-      </Grid>
-    </section>
+    <Panel
+      title="Newsletters"
+      aside={`${letters.length - drafts} sent · ${drafts} drafts`}
+    >
+      {rowError && (
+        <p
+          role="alert"
+          className="border-rule text-down border-b px-3 py-2 text-[13px]"
+        >
+          {rowError}
+        </p>
+      )}
+      {letters.length === 0 ? (
+        <p className="text-ink-soft p-6 text-center text-[13px]">
+          No newsletters yet. Your subscribers are refreshing their inboxes.{" "}
+          <Link to="/new/newsletter" viewTransition>
+            Write one
+          </Link>
+          .
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="data-table min-w-[560px]">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {letters.map((l) => (
+                <tr key={l.id}>
+                  <td className="max-w-[420px]">
+                    <Link
+                      to={`/edit/newsletter/${l.id}`}
+                      viewTransition
+                      className="font-mono text-[13px] font-bold"
+                    >
+                      {l.subject || "(no subject)"}
+                    </Link>
+                  </td>
+                  <td>
+                    {l.draft ? (
+                      <span className="stamp">DRAFT</span>
+                    ) : (
+                      <span className="stamp stamp-mint">SENT</span>
+                    )}
+                  </td>
+                  <td className="text-ink-soft font-mono text-xs whitespace-nowrap">
+                    {shortDate(l.createdAt)}
+                  </td>
+                  <td>
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        to={`/edit/newsletter/${l.id}`}
+                        viewTransition
+                        className={`btn !px-2 !py-1 ${l.draft ? "" : "btn-ghost"}`}
+                      >
+                        {l.draft ? "Edit" : "View"}
+                      </Link>
+                      {l.draft && (
+                        <ConfirmDialog
+                          trigger={
+                            <button
+                              className="btn btn-ghost !px-2 !py-1"
+                              aria-label={`Delete draft "${l.subject}"`}
+                            >
+                              <TrashIcon aria-hidden="true" />
+                            </button>
+                          }
+                          title="Delete this draft?"
+                          description={
+                            <>
+                              "{l.subject}" hasn't been sent. Deleting it can't
+                              be undone.
+                            </>
+                          }
+                          confirmLabel="Delete draft"
+                          danger
+                          onConfirm={() => deleteDraft(l)}
+                        />
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
   );
 }

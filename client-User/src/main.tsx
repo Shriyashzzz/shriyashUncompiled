@@ -4,7 +4,6 @@ import { RouterProvider } from "react-router/dom";
 import ReactDOM from "react-dom/client";
 import { Provider } from "react-redux";
 import { store } from "./store/store.ts";
-import "@radix-ui/themes/styles.css";
 
 const rootElement = document.getElementById("root");
 

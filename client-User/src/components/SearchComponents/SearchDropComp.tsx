@@ -1,34 +1,31 @@
 import { iso8061DateParser } from "../../utils/ISO8061DateParser";
-import { useNavigate } from "react-router";
+import { postNumber } from "../../utils/postUtils";
 
-interface SearchCompParams {
-  post: {
-    id: number;
-    title: string;
-    createdAt: Date;
-    author: {
-      username: string;
-    };
-  };
+export interface SearchResult {
+  id: number;
+  title: string;
+  createdAt: string;
+  author: { username: string };
 }
 
-export function SearchDropComp({ post }: SearchCompParams) {
-  const stringDateIso = post.createdAt.toString();
-  const navigate = useNavigate();
+interface SearchCompParams {
+  post: SearchResult;
+  onPick: (id: number) => void;
+}
 
-  const viewBlog = (postId: number) => {
-    if (!postId) return;
-    navigate(`/viewpost/${postId}`, { viewTransition: true });
-  };
-
+export function SearchDropComp({ post, onPick }: SearchCompParams) {
   return (
-    <div
-      onClick={() => viewBlog(post.id)}
-      className="group dark: w-full cursor-pointer border-b bg-gray-200 p-2 dark:bg-gray-500"
+    <button
+      type="button"
+      onClick={() => onPick(post.id)}
+      className="border-rule hover:bg-site focus:bg-site block w-full border-b px-3 py-2 text-left last:border-b-0"
     >
-      <p className="text-sm">{`@${post.author.username.toLowerCase()}`}</p>
-      <h1 className="font-bold group-hover:text-blue-800">{post.title}</h1>
-      <p className="text-sm">{iso8061DateParser(stringDateIso)}</p>
-    </div>
+      <span className="text-link block font-mono text-[13px] font-bold underline underline-offset-2">
+        {post.title}
+      </span>
+      <span className="meta">
+        {postNumber(post.id)} · {iso8061DateParser(String(post.createdAt))}
+      </span>
+    </button>
   );
 }

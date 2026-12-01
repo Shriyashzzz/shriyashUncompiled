@@ -99,6 +99,30 @@ const validation_body_newsLetter = [
   body("isDraft").isBoolean().withMessage("draft status cannot be empty"),
 ];
 
+// adds one email job per subscriber. resolves only when every job is in the queue
+function queueNewsletter(
+  subscribers: { email: string; userToken: string }[],
+  subject: string,
+  html: string,
+) {
+  return Promise.all(
+    subscribers.map((sub) =>
+      EmailjobQueue.add(
+        "send-newsletter",
+        { email: sub.email, token: sub.userToken, subject, html },
+        {
+          attempts: 3,
+          priority: 1,
+          removeOnComplete: true,
+          removeOnFail: {
+            age: 24 * 3600, // keep up to 24 hours
+          },
+        },
+      ),
+    ),
+  );
+}
+
 const createNewsLetter = [
   ...validation_body_newsLetter,
   async (req: Request, res: Response, next: NextFunction) => {
@@ -109,43 +133,44 @@ const createNewsLetter = [
     }
 
     const { subject, html, isDraft } = matchedData(req);
-    const response: QueryResponse<TypeNewsLetter> =
-      await adminQueries.createNewsLetter(subject, html, isDraft);
 
-    if (response.ok && response.data) {
-      if (!isDraft) {
-        //get subscribers
-        const subResponse = await adminQueries.getSubscribers();
-        if (!subResponse.ok)
-          next(new AppError("Error fetching subscribers", 500, false));
-        const subscribers = subResponse.data;
-        //add jobs to the queue to send the newsletter
-        subscribers?.map((sub) => {
-          EmailjobQueue.add(
-            "send-newsletter",
-            {
-              email: sub.email,
-              token: sub.userToken,
-              subject: subject,
-              html: html,
-            },
-            {
-              attempts: 3,
-              priority: 1,
-              removeOnComplete: true,
-              removeOnFail: {
-                age: 24 * 3600, // keep up to 24 hours
-              },
-            },
-          );
+    // get subscribers before saving, so a failure here doesn't leave a letter marked as sent
+    let subscribers: { email: string; userToken: string }[] = [];
+    if (!isDraft) {
+      const subResponse = await adminQueries.getSubscribers();
+      if (!subResponse.ok || !subResponse.data)
+        return next(new AppError("Error fetching subscribers", 500, false));
+      subscribers = subResponse.data;
+    }
+
+    // always saved as a draft first, then marked as sent once the emails are queued
+    const response: QueryResponse<TypeNewsLetter> =
+      await adminQueries.createNewsLetter(subject, html, true);
+    if (!response.ok || !response.data)
+      return next(new AppError("Unable to create a new newsletter", 500, true));
+    let letter = response.data.new_NewsLetter;
+
+    if (!isDraft) {
+      try {
+        await queueNewsletter(subscribers, subject, html);
+      } catch (e) {
+        console.error(e);
+        return res.status(502).json({
+          message:
+            "Saved as a draft, but the emails couldn't be queued. Try sending again.",
+          letter,
         });
       }
-      return res.status(200).json({
-        message: "Succesfully created a new newsletter!",
-        letter: response.data.new_NewsLetter,
+      letter = await prisma.newsLetter.update({
+        where: { id: letter.id },
+        data: { draft: false },
       });
     }
-    next(new AppError("Unable to create a new nesletter", 500, true));
+
+    return res.status(200).json({
+      message: "Succesfully created a new newsletter!",
+      letter,
+    });
   },
 ];
 
@@ -162,7 +187,7 @@ const getNewsLetter = [
   async (req: Request, res: Response, next: NextFunction) => {
     const errors = validationResult(req);
     if (!errors.isEmpty())
-      next(new AppError("Invalid newletter id param", 500, false));
+      return next(new AppError("Invalid newletter id param", 400, false));
 
     const { letterId } = matchedData(req);
     const numId: number = parseInt(letterId);
@@ -199,65 +224,72 @@ const updateNewsLetter = [
     const errors = validationResult(req);
     if (!errors.isEmpty())
       return next(new AppError("Invalid reqest payload", 500, false));
-    //Send emails if isDraft is turned to true
     const { html, isDraft, subject, letterId } = matchedData(req);
-    const intLetterId: number = parseInt(letterId);
-    const response = await adminQueries.getNewsLetter(intLetterId);
-    if (!response.ok || !response.data) return next(new Error("Server Error"));
-    const currentNewsLetter: NewsLetter = response.data.letter;
-    if (currentNewsLetter.draft == false)
+    const id: number = parseInt(letterId);
+    const response = await adminQueries.getNewsLetter(id);
+    if (!response.ok || !response.data)
+      return res.status(404).json({ message: "Newsletter not found" });
+    if (response.data.letter.draft == false)
       return res
         .status(405)
         .json({ message: "Sent Email's cannot be taken back" });
 
-    const currentQueryResponse: QueryResponse<{
-      letter: NewsLetter;
-    }> = await adminQueries.updateNewsLetter(
-      intLetterId,
-      html,
-      subject,
-      isDraft,
-    );
-
-    if (currentQueryResponse.ok) {
-      if (!currentNewsLetter.draft && currentQueryResponse.data?.letter.draft) {
-        // send the newsletter since the letter status has changed from draft => send
-        //get subscribers
-        const subResponse = await adminQueries.getSubscribers();
-        if (!subResponse.ok)
-          next(new AppError("Error fetching subscribers", 500, false));
-        const subscribers = subResponse.data;
-        //add jobs to the queue
-        subscribers?.map((sub) => {
-          EmailjobQueue.add(
-            "send-newsletter",
-            {
-              email: sub.email,
-              token: sub.userToken,
-              subject: subject,
-              html: html,
-            },
-            {
-              attempts: 3,
-              priority: 1,
-              removeOnComplete: true,
-              removeOnFail: {
-                age: 24 * 3600, // keep up to 24 hours
-              },
-            },
-          );
-        });
-      }
+    // saving a draft
+    if (isDraft) {
+      const updated = await adminQueries.updateNewsLetter(
+        id,
+        html,
+        subject,
+        true,
+      );
+      if (!updated.ok)
+        return res
+          .status(502)
+          .json({ message: "unable to update the newsleter db" });
       return res.status(200).json({
         message: "Succedfully updated the newsletter",
-        updatedLetter: currentQueryResponse.data?.letter,
-        letterId: letterId,
+        updatedLetter: updated.data?.letter,
+        letterId,
       });
-    } else {
-      return res
-        .status(502)
-        .json({ message: "unable to update the newsleter db" });
     }
+
+    // sending a draft
+    const subResponse = await adminQueries.getSubscribers();
+    if (!subResponse.ok || !subResponse.data)
+      return next(new AppError("Error fetching subscribers", 500, false));
+
+    // only one request can switch the letter from draft to sent, so two clicks
+    // (or two tabs) can't email everyone twice
+    const claimed = await prisma.newsLetter.updateMany({
+      where: { id, draft: true },
+      data: {
+        ...(html ? { html } : {}),
+        ...(subject ? { subject } : {}),
+        draft: false,
+      },
+    });
+    if (claimed.count === 0)
+      return res
+        .status(409)
+        .json({ message: "This newsletter was already sent" });
+
+    const letter = await prisma.newsLetter.findUniqueOrThrow({ where: { id } });
+    try {
+      await queueNewsletter(subResponse.data, letter.subject, letter.html);
+    } catch (e) {
+      console.error(e);
+      await prisma.newsLetter.update({ where: { id }, data: { draft: true } });
+      return res.status(502).json({
+        message:
+          "The emails couldn't be queued, so it's still a draft. Try again.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Succedfully updated the newsletter",
+      updatedLetter: letter,
+      letterId,
+    });
   },
 ];
 
@@ -280,6 +312,30 @@ const getAllNewsletters = async (
     .json({ message: "Successful fetching newsletters", data: response.data });
 };
 
+// DELETE /api/newsletter/delete/:letterId (drafts only, sent letters are kept)
+const deleteNewsLetter = [
+  ...validation_Letter_Id_Query,
+  async (req: Request, res: Response, next: NextFunction) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return next(new AppError("Invalid letter id", 400));
+    const { letterId } = matchedData(req);
+    const id = parseInt(letterId);
+    const found = await adminQueries.getNewsLetter(id);
+    if (!found.ok || !found.data)
+      return res.status(404).json({ message: "Newsletter not found" });
+    if (!found.data.letter.draft)
+      return res
+        .status(405)
+        .json({ message: "Sent newsletters can't be deleted" });
+    try {
+      await prisma.newsLetter.delete({ where: { id } });
+      return res.status(200).json({ message: "Draft deleted" });
+    } catch {
+      return next(new AppError("Unable to delete the draft", 500));
+    }
+  },
+];
+
 export default {
   signUp,
   unsubscribe,
@@ -287,4 +343,5 @@ export default {
   getNewsLetter,
   updateNewsLetter,
   getAllNewsletters,
+  deleteNewsLetter,
 };

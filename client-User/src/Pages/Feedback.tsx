@@ -1,19 +1,13 @@
 import { Form } from "radix-ui";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { ToolBar } from "../components/ToolBar";
+import { Panel } from "../components/Panel";
 
 // ?from=calculus-book lets the calculus mini-site link here and tag the feedback.
 const SOURCE_LABELS: Record<string, string> = {
   blog: "the blog",
   "calculus-book": "Calculus 2 From Zero",
 };
-
-const inputClass =
-  "bg-blackA2 shadow-blackA6 selection:bg-blackA6 box-border w-full appearance-none rounded px-2.5 py-2 text-[15px] text-black shadow-[0_0_0_1px] outline-none dark:text-white dark:hover:shadow-[0_0_0_1px_white] dark:focus:shadow-[0_0_0_2px_white]";
-const labelClass =
-  "text-[15px] leading-[35px] font-medium text-green-700 dark:text-green-500";
-const messageClass = "text-[13px] text-black opacity-80 dark:text-white";
 
 export function Feedback() {
   const [searchParams] = useSearchParams();
@@ -53,86 +47,87 @@ export function Feedback() {
   };
 
   return (
-    <div>
-      <div className="mb-4 flex w-full justify-center">
-        <ToolBar def={"Feedback"} />
-      </div>
+    <div className="mx-auto w-full max-w-[640px]">
+      <Panel title="Feedback Form" aside="the webmaster reads every one">
+        <div className="p-4 sm:p-5">
+          <h1 className="font-display text-[30px] leading-[1.05] font-extrabold tracking-[-0.02em] [font-stretch:85%]">
+            Send me feedback
+          </h1>
+          <p className="text-ink-soft mt-2 mb-4 max-w-[56ch] text-sm">
+            Typos, confusing bits, ideas, or just a hello about{" "}
+            <strong className="text-ink">{SOURCE_LABELS[source]}</strong>. Leave
+            your email if you'd like a reply; it's optional. It goes straight to
+            my inbox, so only I'll see it.
+          </p>
 
-      <section className="prose prose-headings:text-green-700 dark:prose-invert mx-auto flex w-4/5 max-w-full flex-col bg-gray-200 p-4 max-sm:w-full sm:p-6 dark:bg-gray-900 dark:text-white">
-        <h1>Send me feedback</h1>
-        <p>
-          Typos, confusing bits, ideas, or just a hello about{" "}
-          <strong>{SOURCE_LABELS[source]}</strong>. Leave your email if you'd
-          like a reply; it's optional.
-        </p>
+          <Form.Root onSubmit={handleSubmit} className="grid gap-3">
+            <Form.Field name="name">
+              <Form.Label className="field-label">Name (optional)</Form.Label>
+              <Form.Control asChild>
+                <input className="field-input" type="text" maxLength={100} />
+              </Form.Control>
+            </Form.Field>
 
-        <Form.Root onSubmit={handleSubmit} className="not-prose grid gap-3">
-          <Form.Field name="name" className="grid">
-            <Form.Label className={labelClass}>Name (optional)</Form.Label>
-            <Form.Control asChild>
-              <input className={inputClass} type="text" maxLength={100} />
-            </Form.Control>
-          </Form.Field>
+            <Form.Field name="email">
+              <Form.Label className="field-label">Email (optional)</Form.Label>
+              <Form.Control asChild>
+                <input
+                  className="field-input"
+                  type="email"
+                  placeholder="you@hotmail.com"
+                />
+              </Form.Control>
+              <Form.Message
+                className="field-hint mt-1 block"
+                match="typeMismatch"
+              >
+                That doesn't look like an email address
+              </Form.Message>
+            </Form.Field>
 
-          <Form.Field name="email" className="grid">
-            <Form.Label className={labelClass}>Email (optional)</Form.Label>
-            <Form.Control asChild>
-              <input
-                className={inputClass}
-                type="email"
-                placeholder="email@example.com"
-              />
-            </Form.Control>
-            <Form.Message className={messageClass} match="typeMismatch">
-              Please provide a valid email
-            </Form.Message>
-          </Form.Field>
+            <Form.Field name="message">
+              <Form.Label className="field-label">Message</Form.Label>
+              <Form.Control asChild>
+                <textarea
+                  className="field-input min-h-40 resize-y"
+                  required
+                  minLength={5}
+                  maxLength={5000}
+                />
+              </Form.Control>
+              <Form.Message
+                className="field-hint mt-1 block"
+                match="valueMissing"
+              >
+                Please write a message
+              </Form.Message>
+              <Form.Message className="field-hint mt-1 block" match="tooShort">
+                A little longer, please
+              </Form.Message>
+            </Form.Field>
 
-          <Form.Field name="message" className="grid">
-            <Form.Label className={labelClass}>Message</Form.Label>
-            <Form.Control asChild>
-              <textarea
-                className={`${inputClass} min-h-40 resize-y`}
-                required
-                minLength={5}
-                maxLength={5000}
-              />
-            </Form.Control>
-            <Form.Message className={messageClass} match="valueMissing">
-              Please write a message
-            </Form.Message>
-            <Form.Message className={messageClass} match="tooShort">
-              A little longer, please
-            </Form.Message>
-          </Form.Field>
+            {/* Honeypot: hidden from people, bots fill it in and get ignored. */}
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="hidden"
+            />
 
-          {/* Honeypot: hidden from people, bots fill it in and get ignored. */}
-          <input
-            type="text"
-            name="website"
-            tabIndex={-1}
-            autoComplete="off"
-            aria-hidden="true"
-            className="hidden"
-          />
+            <Form.Submit asChild>
+              <button disabled={submitting} className="btn justify-center">
+                {submitting ? "Sending..." : "Send feedback"}
+              </button>
+            </Form.Submit>
 
-          <Form.Submit asChild>
-            <button
-              disabled={submitting}
-              className="hover:bg-mauve3 box-border inline-flex h-9 w-full cursor-pointer items-center justify-center rounded bg-gray-300 px-4 font-medium shadow-[0_2px_3px] transition-all duration-100 focus:outline-none focus-visible:shadow-[0_0_0_2px] focus-visible:shadow-green-600 active:translate-y-px active:shadow-none disabled:cursor-wait disabled:opacity-60 dark:bg-gray-500"
-            >
-              {submitting ? "Sending..." : "Send feedback"}
-            </button>
-          </Form.Submit>
-
-          <div
-            role="status"
-            className="flex min-h-6 justify-center text-[14px] text-black dark:text-white"
-          >
-            {status}
-          </div>
-        </Form.Root>
-      </section>
+            <p role="status" className="min-h-5 text-center text-[13px]">
+              {status}
+            </p>
+          </Form.Root>
+        </div>
+      </Panel>
     </div>
   );
 }

@@ -10,6 +10,8 @@ function useFetch<T = unknown>(url: string, options = {}) {
     const signal = controller.signal;
 
     const fetchData = async () => {
+      // clear the old result so a new url never shows the previous page's data
+      setData(null);
       setLoading(true);
       try {
         const response = await fetch(url, { ...options, signal });
@@ -26,7 +28,8 @@ function useFetch<T = unknown>(url: string, options = {}) {
           setError(err.message || "Something went wrong");
         }
       } finally {
-        setLoading(false);
+        // an aborted request belongs to the old url, so leave loading alone
+        if (!signal.aborted) setLoading(false);
       }
     };
 

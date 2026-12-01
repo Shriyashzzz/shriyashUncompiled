@@ -1,36 +1,43 @@
 import { DropdownMenu } from "radix-ui";
-import { useDispatch } from "react-redux";
-import { isNotAuth } from "../store/authSlice";
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
+import { isNotAuth } from "../store/authSlice";
 import { RootState } from "../store/store";
 import { initialExtract } from "../utils/initialExtractor";
-import { Avatar } from "@radix-ui/themes";
-import AuthorIocn from "../assets/icons/authorIcon.jpg";
+import AuthorIcon from "../assets/icons/authorIcon.jpg";
+
+const itemClass =
+  "flex cursor-pointer items-center px-2.5 py-1.5 text-xs outline-none select-none data-highlighted:bg-mast data-highlighted:text-white";
 
 export const DropDown = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const auth = useSelector((state: RootState) => state.auth.value);
+  const user = auth.user;
+
   const handleLogout = async () => {
     try {
       const response = await fetch("/api/auth/logout", {
         credentials: "include",
         method: "DELETE",
       });
-
       if (response.ok) {
         dispatch(isNotAuth());
         return;
       }
-
       const data = await response.json().catch(() => null);
       navigate("/errorpage", {
-        state: { title: "Oops!", message: data?.message ?? "Logout failed" },
+        state: {
+          title: "Couldn't log you out.",
+          message: data?.message ?? "Logout failed",
+        },
       });
-    } catch (e: unknown) {
+    } catch {
       navigate("/errorpage", {
-        state: { title: "Oops!", message: "Something went wrong" },
+        state: {
+          title: "Couldn't log you out.",
+          message: "Something went wrong",
+        },
       });
     }
   };
@@ -39,38 +46,37 @@ export const DropDown = () => {
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         <button
-          className="inline-flex size-8.75 cursor-pointer items-center justify-center rounded-full text-black shadow-[0_2px_10px] shadow-black/20 outline-none hover:bg-gray-100 focus:shadow-[0_0_0_2px] focus:shadow-black dark:text-white dark:shadow-white/20 dark:hover:bg-gray-700 dark:focus:shadow-white"
-          aria-label="Options"
+          aria-label="Account menu"
+          className="inline-flex items-center gap-1.5 border border-white/50 bg-transparent py-0.5 pr-2 pl-0.5 font-mono text-xs text-white hover:bg-white/10"
         >
-          <Avatar
-            size="3"
-            radius="full"
-            className="border *:border-gray-300"
-            src={
-              auth.user && auth.user.role == "Admin"
-                ? AuthorIocn
-                : "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExNHlwZTJiNTc1cHBzejdpZGU2NWtpZ2xnM2hoM3JhdjdkczRkdDFmNiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/QxZEtFE02ofY00gJ71/giphy.gif"
-            }
-            fallback={(auth.user && initialExtract(auth.user.username)) || "Hi"}
-          />
+          {user?.role === "Admin" ? (
+            <img src={AuthorIcon} alt="" className="size-5 object-cover" />
+          ) : (
+            <span className="bg-yellow text-navy grid size-5 place-items-center text-[11px] font-extrabold">
+              {user ? initialExtract(user.username).slice(0, 2) : "Hi"}
+            </span>
+          )}
+          {user?.username ?? "Account"} ▾
         </button>
       </DropdownMenu.Trigger>
 
       <DropdownMenu.Content
-        className="z-50 min-w-55 rounded-md bg-white p-1.25 text-gray-700 shadow-[0px_10px_38px_-10px_rgba(22,23,24,0.35),0px_10px_20px_-15px_rgba(22,23,24,0.2)] will-change-[opacity,transform] data-[state=closed]:scale-95 data-[state=closed]:opacity-0 data-[state=open]:scale-100 data-[state=open]:opacity-100 dark:bg-gray-900 dark:text-gray-100"
+        align="end"
         sideOffset={5}
+        className="border-panel-line bg-panel text-ink z-50 min-w-44 border shadow-[0_6px_16px_rgb(0_0_0/0.18)]"
       >
-        <DropdownMenu.Item
-          onClick={handleLogout}
-          className="group relative flex h-6.25 cursor-pointer items-center rounded-[3px] pr-1.25 pl-6.25 text-[13px] leading-none outline-none select-none data-disabled:pointer-events-none data-disabled:text-gray-400 data-highlighted:bg-green-600 data-highlighted:text-white"
-        >
-          Log Out
-        </DropdownMenu.Item>
+        <DropdownMenu.Label className="bg-bar px-2.5 py-1 font-mono text-xs font-bold text-white">
+          Signed in
+        </DropdownMenu.Label>
         <DropdownMenu.Item
           onSelect={() => navigate("/feedback", { viewTransition: true })}
-          className="group relative flex h-6.25 cursor-pointer items-center rounded-[3px] pr-1.25 pl-6.25 text-[13px] leading-none outline-none select-none data-disabled:pointer-events-none data-disabled:text-gray-400 data-highlighted:bg-green-600 data-highlighted:text-white"
+          className={itemClass}
         >
-          Feedback
+          Send feedback
+        </DropdownMenu.Item>
+        <DropdownMenu.Separator className="bg-rule h-px" />
+        <DropdownMenu.Item onSelect={handleLogout} className={itemClass}>
+          Log out
         </DropdownMenu.Item>
       </DropdownMenu.Content>
     </DropdownMenu.Root>

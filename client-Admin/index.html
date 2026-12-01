@@ -4,9 +4,20 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="./public/favicon.ico" type="image/x-icon" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin &lt;Shriyash Uncompiled / &gt;</title>
+    <title>CMS · Shriyash Uncompiled</title>
+    <script>
+      // apply the saved theme before React loads, so dark mode doesn't flash white
+      (function () {
+        var t = localStorage.getItem("uncompiled_cms_theme");
+        if (t !== "light" && t !== "dark")
+          t = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        if (t === "dark") document.documentElement.classList.add("dark");
+      })();
+    </script>
   </head>
-  <body class="min-h-full bg-gray-900 text-gray-100 antialiased">
+  <body>
     <div id="root" class="h-full"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

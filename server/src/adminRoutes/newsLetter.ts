@@ -1,33 +1,44 @@
 import { Router } from "express";
 import newsLetterController from "../adminControllers/newsLetterController.js";
 import passport from "passport";
+import checkIfUserAdmin from "../middlewares/checkAdmin.js";
 
 const newsLetterRouter = Router({ mergeParams: true });
 
+// public: readers subscribe and unsubscribe
 newsLetterRouter.post("/signup", newsLetterController.signUp);
 newsLetterRouter.all("/unsubscribe", newsLetterController.unsubscribe);
 
+// admin only
+const adminOnly = [
+  passport.authenticate("jwt", { session: false }),
+  checkIfUserAdmin,
+];
+
 newsLetterRouter.post(
   "/create",
-  passport.authenticate("jwt", { session: false }),
+  ...adminOnly,
   newsLetterController.createNewsLetter,
 );
-
 newsLetterRouter.get(
   "/get/:letterId",
-  passport.authenticate("jwt", { session: false }),
+  ...adminOnly,
   newsLetterController.getNewsLetter,
 );
-
 newsLetterRouter.patch(
   "/patch/:letterId",
-  passport.authenticate("jwt", { session: false }),
+  ...adminOnly,
   newsLetterController.updateNewsLetter,
 );
-
 newsLetterRouter.get(
   "/getall",
-  passport.authenticate("jwt", { session: false }),
+  ...adminOnly,
   newsLetterController.getAllNewsletters,
 );
+newsLetterRouter.delete(
+  "/delete/:letterId",
+  ...adminOnly,
+  newsLetterController.deleteNewsLetter,
+);
+
 export default newsLetterRouter;
