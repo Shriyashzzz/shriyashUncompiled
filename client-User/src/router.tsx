@@ -1,13 +1,10 @@
 import { createBrowserRouter } from "react-router";
 import App from "./App";
 import { AllPostContainer } from "./components/AllPostContainer";
-import { SignUp } from "./Pages/SignUp";
 import ErrorPage, { ErrorContent } from "./Pages/Error";
-import { ViewPost } from "./Pages/ViewPost";
-import { About } from "./Pages/About";
-import { LoginPage } from "./Pages/Login";
-import { Feedback } from "./Pages/Feedback";
 
+// pages other than home are loaded on demand, so the home page's bundle stays small.
+// the router waits for the code before navigating, so there's no loading flash
 export const router = createBrowserRouter([
   {
     path: "/",
@@ -15,12 +12,32 @@ export const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       { index: true, element: <AllPostContainer /> },
-      { path: "/login", element: <LoginPage /> },
-      { path: "/signup", element: <SignUp /> },
+      {
+        path: "/login",
+        lazy: () =>
+          import("./Pages/Login").then((m) => ({ Component: m.LoginPage })),
+      },
+      {
+        path: "/signup",
+        lazy: () =>
+          import("./Pages/SignUp").then((m) => ({ Component: m.SignUp })),
+      },
       { path: "/errorpage", element: <ErrorContent /> },
-      { path: "/viewpost/:postid", element: <ViewPost /> },
-      { path: "/about", element: <About /> },
-      { path: "/feedback", element: <Feedback /> },
+      {
+        path: "/viewpost/:postid",
+        lazy: () =>
+          import("./Pages/ViewPost").then((m) => ({ Component: m.ViewPost })),
+      },
+      {
+        path: "/about",
+        lazy: () =>
+          import("./Pages/About").then((m) => ({ Component: m.About })),
+      },
+      {
+        path: "/feedback",
+        lazy: () =>
+          import("./Pages/Feedback").then((m) => ({ Component: m.Feedback })),
+      },
     ],
   },
 ]);

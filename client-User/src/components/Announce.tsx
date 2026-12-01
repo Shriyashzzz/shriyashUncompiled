@@ -1,15 +1,41 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ArrowRightIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { useSiteStats } from "../hooks/usePosts";
 import { postNumber } from "../utils/postUtils";
 
 const DISMISS_KEY = "uncompiled_announce_dismissed";
+const LATEST_KEY = "uncompiled_announce_latest";
+
+type Latest = { id: number; title: string };
+
+// last seen newest post, so the bar can render immediately instead of
+// appearing after the stats request and shoving the page down
+function readCachedLatest(): Latest | undefined {
+  try {
+    const v = JSON.parse(localStorage.getItem(LATEST_KEY) ?? "null");
+    return typeof v?.id === "number" && typeof v?.title === "string"
+      ? v
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 // yellow bar linking to the newest post. closing it hides it until the next post
 export function Announce() {
   const { stats } = useSiteStats();
-  const latest = stats?.latest[0];
+  const fresh = stats?.latest[0];
+  const [cached] = useState(readCachedLatest);
+  const latest: Latest | undefined = fresh ?? cached;
+
+  useEffect(() => {
+    if (fresh)
+      localStorage.setItem(
+        LATEST_KEY,
+        JSON.stringify({ id: fresh.id, title: fresh.title }),
+      );
+  }, [fresh]);
   const [dismissed, setDismissed] = useState(() =>
     localStorage.getItem(DISMISS_KEY),
   );

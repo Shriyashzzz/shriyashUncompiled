@@ -1,8 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import rehypeHighlight from "rehype-highlight";
 import rehypeSanitize from "rehype-sanitize";
 import { HeartFilledIcon } from "@radix-ui/react-icons";
 import type { PostSummary } from "../hooks/usePosts";
@@ -39,6 +38,24 @@ const trimExcerpt = (markdown: string) => {
   const cut = markdown.slice(0, markdown.lastIndexOf(" "));
   return `${cut.trimEnd()}…`;
 };
+
+// highlight.js is big, so it's loaded after the page shows up instead of
+// blocking it. code in the lead excerpt renders plain first, then gets its colors
+// (only colors change, so nothing on the page moves)
+type RehypePlugin = typeof import("rehype-highlight").default;
+let highlightPromise: Promise<RehypePlugin> | null = null;
+function useRehypeHighlight(): RehypePlugin | null {
+  const [plugin, setPlugin] = useState<RehypePlugin | null>(null);
+  useEffect(() => {
+    let alive = true;
+    highlightPromise ??= import("rehype-highlight").then((m) => m.default);
+    highlightPromise.then((p) => alive && setPlugin(() => p));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return plugin;
+}
 
 // a list of posts grouped under yellow date bars, the way old blogs did it
 export function PostStream({
@@ -87,6 +104,7 @@ function DatedPost({
   divider: boolean; // same day as the post above, so no date bar separates them
 }) {
   const plain = usePlainExcerpt(post.excerpt);
+  const rehypeHighlight = useRehypeHighlight();
   const href = `/viewpost/${post.id}`;
   const comments = post._count.comments;
 
@@ -114,7 +132,11 @@ function DatedPost({
         <div className="article-prose excerpt-prose mt-2.5">
           <Markdown
             remarkPlugins={[remarkGfm]}
-            rehypePlugins={[rehypeSanitize, rehypeHighlight]}
+            rehypePlugins={
+              rehypeHighlight
+                ? [rehypeSanitize, rehypeHighlight]
+                : [rehypeSanitize]
+            }
           >
             {trimExcerpt(post.excerpt)}
           </Markdown>
