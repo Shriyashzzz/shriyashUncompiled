@@ -8,7 +8,6 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import rehypeHighlight from "rehype-highlight";
-import "highlight.js/styles/github-dark.css";
 import { AlertDialog } from "radix-ui";
 import { ExternalLinkIcon } from "@radix-ui/react-icons";
 import { Switch } from "./Switch";

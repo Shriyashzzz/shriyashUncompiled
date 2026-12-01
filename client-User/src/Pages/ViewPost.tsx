@@ -5,7 +5,6 @@ import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
-import "highlight.js/styles/github-dark.css";
 import useFetch from "../hooks/useFetch";
 import { useSiteStats } from "../hooks/usePosts";
 import { MySpinner } from "../components/MySpinner";

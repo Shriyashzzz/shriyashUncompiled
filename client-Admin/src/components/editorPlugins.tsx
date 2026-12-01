@@ -28,25 +28,23 @@ import { EditorView } from "@codemirror/view";
 
 // MDXEditor setup shared by the post editor and the About page editor
 
-const codeMirrorTheme = EditorView.theme(
-  {
-    "&": { backgroundColor: "#0f1a2e", color: "#e6edf7" },
-    ".cm-content": { caretColor: "#e6edf7" },
-    ".cm-gutters": {
-      backgroundColor: "#0f1a2e !important",
-      color: "#7f8ea8",
-      border: "none",
-    },
-    ".cm-activeLine, .cm-activeLineGutter": {
-      backgroundColor: "rgba(255, 255, 255, 0.04)",
-    },
-    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": {
-      backgroundColor: "rgba(63, 169, 255, 0.28) !important",
-    },
-    ".cm-cursor": { borderLeftColor: "#e6edf7" },
+// code blocks inside the editor. uses the css variables, so it follows day/after hours
+const codeMirrorTheme = EditorView.theme({
+  "&": { backgroundColor: "var(--code-bg)", color: "var(--code-ink)" },
+  ".cm-content": { caretColor: "var(--code-ink)" },
+  ".cm-gutters": {
+    backgroundColor: "var(--code-bg) !important",
+    color: "var(--hl-comment)",
+    border: "none",
   },
-  { dark: true },
-);
+  ".cm-activeLine, .cm-activeLineGutter": {
+    backgroundColor: "rgba(127, 127, 127, 0.08)",
+  },
+  "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": {
+    backgroundColor: "rgba(63, 169, 255, 0.28) !important",
+  },
+  ".cm-cursor": { borderLeftColor: "var(--code-ink)" },
+});
 
 export const editorPlugins = [
   tablePlugin(),

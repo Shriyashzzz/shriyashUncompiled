@@ -30,7 +30,15 @@
   --stamp: #c8322a;
   --up: #0a7a28;
   --down: #b3261e;
-  --code-bg: #0f1a2e;
+  --code-bg: #f6f8fa;
+  --code-ink: #24292f;
+  --code-border: #d0d7de;
+  --hl-comment: #6e7781;
+  --hl-keyword: #cf222e;
+  --hl-string: #0a3069;
+  --hl-title: #8250df;
+  --hl-number: #0550ae;
+  --hl-tag: #116329;
   --inline-code: #eef4fd;
   color-scheme: light;
 }
@@ -54,6 +62,15 @@ html.dark {
   --up: #7fe0a0;
   --down: #ff9a92;
   --inline-code: #18264a;
+  --code-bg: #0f1a2e;
+  --code-ink: #e6edf7;
+  --code-border: #22355c;
+  --hl-comment: #8b949e;
+  --hl-keyword: #ff7b72;
+  --hl-string: #a5d6ff;
+  --hl-title: #d2a8ff;
+  --hl-number: #79c0ff;
+  --hl-tag: #7ee787;
   color-scheme: dark;
 }
 
@@ -449,7 +466,8 @@ html.dark {
   }
   .article-prose pre {
     background: var(--code-bg);
-    border: 1px solid #22355c;
+    color: var(--code-ink);
+    border: 1px solid var(--code-border);
     margin: 1.4em 0;
     overflow: auto;
     max-height: 30rem;
@@ -461,6 +479,60 @@ html.dark {
     font: inherit;
     background: none;
   }
+  /* syntax highlighting (highlight.js classes), colors follow the theme */
+  .article-prose pre code.hljs {
+    color: var(--code-ink);
+    background: none;
+  }
+  .article-prose .hljs-comment,
+  .article-prose .hljs-quote {
+    color: var(--hl-comment);
+    font-style: italic;
+  }
+  .article-prose .hljs-keyword,
+  .article-prose .hljs-selector-tag,
+  .article-prose .hljs-literal,
+  .article-prose .hljs-doctag,
+  .article-prose .hljs-meta .hljs-keyword {
+    color: var(--hl-keyword);
+  }
+  .article-prose .hljs-string,
+  .article-prose .hljs-regexp,
+  .article-prose .hljs-meta .hljs-string {
+    color: var(--hl-string);
+  }
+  .article-prose .hljs-title,
+  .article-prose .hljs-title.function_,
+  .article-prose .hljs-section {
+    color: var(--hl-title);
+  }
+  .article-prose .hljs-number,
+  .article-prose .hljs-attr,
+  .article-prose .hljs-attribute,
+  .article-prose .hljs-variable,
+  .article-prose .hljs-template-variable,
+  .article-prose .hljs-built_in,
+  .article-prose .hljs-type,
+  .article-prose .hljs-symbol,
+  .article-prose .hljs-selector-class,
+  .article-prose .hljs-selector-id {
+    color: var(--hl-number);
+  }
+  .article-prose .hljs-name,
+  .article-prose .hljs-tag {
+    color: var(--hl-tag);
+  }
+  .article-prose .hljs-params,
+  .article-prose .hljs-property {
+    color: var(--code-ink);
+  }
+  .article-prose .hljs-addition {
+    color: var(--hl-string);
+  }
+  .article-prose .hljs-deletion {
+    color: var(--hl-keyword);
+  }
+
   .article-prose blockquote {
     padding: 2px 0 2px 16px;
     border-left: 1px solid var(--ink-soft);
