@@ -10,7 +10,11 @@ import { useSiteStats } from "../hooks/usePosts";
 import { MySpinner } from "../components/MySpinner";
 import { Comment, ViewComments } from "../components/ViewComment";
 import { AddComment } from "../components/AddComment";
-import { PostInteractToolBox } from "../components/PostInteractToolBox";
+import {
+  CopyLinkButton,
+  PostInteractToolBox,
+} from "../components/PostInteractToolBox";
+import { LoveButton, useLove } from "../components/LovePost";
 import SubNewsLetter from "../components/NewsLetter";
 import { Panel } from "../components/Panel";
 import { HirePanel } from "../components/SidePanels";
@@ -78,6 +82,7 @@ export function ViewPost() {
   const [postLoveNum, setPostLoveNum] = useState<number | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const post = data?.post;
+  const love = useLove(post?.id, setPostLoveNum);
 
   useEffect(() => {
     if (post) {
@@ -134,7 +139,7 @@ export function ViewPost() {
           Shriyash Uncompiled
         </Link>{" "}
         ›{" "}
-        <Link to="/" viewTransition>
+        <Link to="/#archive" viewTransition>
           The Archive
         </Link>{" "}
         › Post {postNumber(post.id)}
@@ -145,7 +150,15 @@ export function ViewPost() {
           <Panel
             as="article"
             title={`Post ${postNumber(post.id)}`}
-            aside={`${minutes} min read · about ${cups} cup${cups > 1 ? "s" : ""} of coffee`}
+            aside={
+              <>
+                {minutes} min read
+                <span className="max-sm:hidden">
+                  {" "}
+                  · about {cups} cup{cups > 1 ? "s" : ""} of coffee
+                </span>
+              </>
+            }
           >
             <div className="px-4 pt-5 pb-6 sm:px-8.5 sm:pt-6.5 sm:pb-7.5">
               <h1 className="font-display mb-2.5 max-w-[24ch] text-[30px] leading-[1.04] font-extrabold tracking-[-0.025em] text-balance [font-stretch:85%] sm:text-[40px]">
@@ -160,11 +173,23 @@ export function ViewPost() {
                 <span>
                   by <strong className="text-ink">Shriyash Ghimire</strong>
                 </span>
-                <span>{iso8061DateParser(post.createdAt)}</span>
-                <span>{post.viewCount.toLocaleString()} reads</span>
-                <span>{postLoveNum ?? 0} loves</span>
-                <span className="stamp stamp-mint">
-                  FACT-CHECKED BY A RUBBER DUCK
+                {/* phones: the date moves down next to the stamp so line one fits */}
+                <span className="max-sm:hidden">
+                  {iso8061DateParser(post.createdAt)}
+                </span>
+                <span className="ml-auto">
+                  {post.viewCount.toLocaleString()} reads
+                </span>
+                <span className="flex basis-full items-center gap-x-3.5">
+                  <span className="sm:hidden">
+                    {iso8061DateParser(post.createdAt)}
+                  </span>
+                  <span className="stamp stamp-mint">
+                    <span className="sm:hidden">DUCK-CHECKED ✓</span>
+                    <span className="max-sm:hidden">
+                      FACT-CHECKED BY A RUBBER DUCK
+                    </span>
+                  </span>
                 </span>
               </div>
 
@@ -177,19 +202,42 @@ export function ViewPost() {
                 </Markdown>
               </div>
 
-              <div className="meta border-rule mt-7 flex flex-wrap items-center justify-between gap-2.5 border-t pt-4">
-                <span>Thanks for reading all the way down here.</span>
-                <button className="btn" onClick={focusComment}>
-                  Sign the guestbook <ArrowDownIcon aria-hidden="true" />
-                </button>
+              <div className="meta border-rule mt-7 flex flex-col gap-2.5 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <span className="min-w-0">
+                  Thanks for reading all the way down here.
+                </span>
+                <div className="grid flex-none grid-cols-3 gap-2 sm:flex">
+                  <LoveButton
+                    love={love}
+                    count={postLoveNum}
+                    className="sm:min-w-[11.5rem] max-sm:[&>button]:justify-center"
+                  />
+                  <button
+                    className="btn btn-ghost justify-center"
+                    onClick={focusComment}
+                  >
+                    Comment <ArrowDownIcon aria-hidden="true" />
+                  </button>
+                  {/* phones only: the Toolbox (with its copy button) is hidden there */}
+                  <CopyLinkButton className="btn btn-ghost justify-center md:hidden" />
+                </div>
               </div>
             </div>
           </Panel>
 
           <Panel
-            id="guestbook"
-            title="Guestbook"
-            aside={`${comments.length} ${comments.length === 1 ? "entry" : "entries"} · please be nicer than YouTube`}
+            id="comments"
+            title="Comments"
+            aside={
+              <>
+                {comments.length}{" "}
+                {comments.length === 1 ? "comment" : "comments"}
+                <span className="max-sm:hidden">
+                  {" "}
+                  · please be nicer than YouTube
+                </span>
+              </>
+            }
           >
             <AddComment
               postId={post.id}
@@ -207,16 +255,18 @@ export function ViewPost() {
 
         <aside aria-label="Post tools">
           <div className="flex flex-col gap-2.5 md:sticky md:top-2.5">
-            <PostInteractToolBox
-              commentBoxRef={commentBoxRef}
-              postId={post.id}
-              loveCount={postLoveNum}
-              commentCount={comments.length}
-              setPostLoveNum={setPostLoveNum}
-            />
+            {/* on phones the sidebar sits under the comments, so the Toolbox is redundant there */}
+            <div className="hidden md:block">
+              <PostInteractToolBox
+                commentBoxRef={commentBoxRef}
+                love={love}
+                loveCount={postLoveNum}
+                commentCount={comments.length}
+              />
+            </div>
             <HirePanel on="post" />
             <UpNext currentId={post.id} />
-            <SubNewsLetter compact />
+            <SubNewsLetter compact className="order-first md:order-none" />
           </div>
         </aside>
       </div>

@@ -48,6 +48,8 @@ model Post {
   published      Boolean        @default(false)
   viewCount      Int            @default(0)
   createdAt      DateTime       @default(now())
+  // short personal note shown on the home page when this is the newest post
+  authorNote     String?
   comments       Comment[]
   author         User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
   authorId       Int
@@ -60,18 +62,25 @@ model Comment {
   postId   Int
   postedAt DateTime @default(now())
   content  String
-  author   User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  authorId Int
+  // a signed-in user, or a guest (name + email, optional website)
+  author       User?   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  authorId     Int?
+  guestName    String?
+  guestEmail   String? // never sent to the public site
+  guestWebsite String?
 }
 
+// a love from a signed-in user (authorId) or an anonymous browser (guestKey), one per post each
 model PostLove {
-  id       Int  @id @default(autoincrement())
-  postId   Int
-  authorId Int
-  post     Post @relation(fields: [postId], references: [id], onDelete: Cascade)
-  author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  id         Int     @id @default(autoincrement())
+  postId     Int
+  authorId   Int?
+  guestKey   String?
+  post       Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author     User?   @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   @@unique([postId, authorId])
+  @@unique([postId, guestKey])
 }
 
 model PostCategory {

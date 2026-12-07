@@ -69,7 +69,7 @@ export function ErrorContent({ error }: { error?: unknown }) {
       <section className="panel">
         <h2 className="panel-bar">
           <span>Error {info.status}</span>
-          <small>*see footnote about downtime</small>
+          <small>this one never compiled</small>
         </h2>
         <div className="grid items-start gap-5.5 p-5 sm:grid-cols-[1fr_240px] sm:p-6.5">
           <div>

@@ -1,53 +1,33 @@
-import { useMemo } from "react";
-import { Link, Navigate } from "react-router";
-import { HeartFilledIcon } from "@radix-ui/react-icons";
-import {
-  usePostPages,
-  useSiteStats,
-  type PostSummary,
-  type StatsPost,
-} from "../hooks/usePosts";
+import { useEffect, useMemo } from "react";
+import { Link, Navigate, useLocation } from "react-router";
+import { usePostPages, useSiteStats } from "../hooks/usePosts";
 import { getReadPosts } from "../utils/postUtils";
 import { MySpinner } from "./MySpinner";
 import { PostStream } from "./PostStream";
 import SubNewsLetter from "./NewsLetter";
 import { Panel } from "./Panel";
-import { HirePanel, HoroscopePanel, SiteStatsPanel } from "./SidePanels";
-
-export type Post = PostSummary;
-
-const NEW_FOR_DAYS = 30;
-
-function TopList({
-  title,
-  posts,
-  value,
-}: {
-  title: string;
-  posts: StatsPost[];
-  value: (p: StatsPost) => React.ReactNode;
-}) {
-  return (
-    <Panel title={title}>
-      <ol className="dotted-list">
-        {posts.map((p) => (
-          <li key={p.id}>
-            <Link to={`/viewpost/${p.id}`} viewTransition className="text-xs">
-              {p.title}
-            </Link>
-            <em className="meta not-italic">{value(p)}</em>
-          </li>
-        ))}
-      </ol>
-    </Panel>
-  );
-}
+import { HirePanel, HoroscopePanel } from "./SidePanels";
+import AuthorIcon from "../assets/icons/authorIcon.jpg";
 
 export function AllPostContainer() {
   const { posts, loading, error, hasMore, loadMore, loadingMore } =
     usePostPages();
   const { stats } = useSiteStats();
   const readPosts = useMemo(() => getReadPosts(), []);
+  const { hash, key } = useLocation();
+  const ready = Boolean(posts);
+
+  // "/#archive" (the breadcrumb on a post): scroll there once the posts are in.
+  // with only a few posts there is no archive yet, so fall back to the latest ones
+  useEffect(() => {
+    if (!ready || hash !== "#archive") return;
+    const id = requestAnimationFrame(() =>
+      (
+        document.getElementById("archive") ?? document.getElementById("latest")
+      )?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+    return () => cancelAnimationFrame(id);
+  }, [ready, hash, key]);
 
   if (error) {
     return (
@@ -66,39 +46,41 @@ export function AllPostContainer() {
 
   const latest = posts.slice(0, 3);
   const archive = posts.slice(3);
-  const isNew = (p: PostSummary) =>
-    p.id === posts[0]?.id &&
-    Date.now() - new Date(p.createdAt).getTime() < NEW_FOR_DAYS * 86_400_000;
   const totalPosts = stats?.totals.posts ?? posts.length;
-  const mostRead = stats?.mostRead ?? [];
-  const mostLoved = stats?.mostLoved ?? [];
-  const hasLoves = mostLoved.some((p) => p._count.loves > 0);
 
   return (
     <div className="grid gap-2.5 md:grid-cols-[minmax(0,1fr)_250px]">
       <div className="flex min-w-0 flex-col gap-2.5">
-        <section className="panel px-4.5 pt-4.5 pb-4">
-          <h1 className="font-display text-[36px] leading-[0.98] font-extrabold tracking-[-0.03em] text-balance [font-stretch:82%] sm:text-[46px]">
-            Learn from one builder, still compiling.
-          </h1>
-          <p className="text-ink-soft mt-2.5 max-w-[56ch] text-sm">
-            I'm Shriyash, a full-stack developer and CS student. I write about
-            backend, emulation hacks and whatever else I'm tinkering with. New
-            posts go up whenever the code compiles, which explains the schedule.
-          </p>
-          <div className="mt-3.5 flex flex-wrap gap-2">
-            {posts[0] && (
-              <Link
-                className="btn"
-                to={`/viewpost/${posts[0].id}`}
-                viewTransition
-              >
-                Read the latest post
+        <section className="panel grid gap-5 px-4.5 pt-4.5 pb-4 sm:grid-cols-[120px_1fr] sm:items-start">
+          <img
+            src={AuthorIcon}
+            alt="Shriyash"
+            className="me-photo size-[120px]"
+          />
+          <div>
+            <h1 className="hero-h1">
+              Hi, I'm Shriyash. I'm still compiling, and I{" "}
+              <em>write it down as&nbsp;I&nbsp;go.</em>
+            </h1>
+            <p className="text-ink-soft mt-2.5 max-w-[56ch] text-sm">
+              CS student in the Bay Area. Mostly backend and emulation hacks,
+              sometimes motorcycles and manga. Posts go up whenever the code
+              compiles.
+            </p>
+            <div className="mt-3.5 flex flex-wrap gap-2">
+              {posts[0] && (
+                <Link
+                  className="btn"
+                  to={`/viewpost/${posts[0].id}`}
+                  viewTransition
+                >
+                  Read the latest post
+                </Link>
+              )}
+              <Link className="btn btn-ghost" to="/about" viewTransition>
+                Who is this guy?
               </Link>
-            )}
-            <Link className="btn btn-ghost" to="/about" viewTransition>
-              Who is this guy?
-            </Link>
+            </div>
           </div>
         </section>
 
@@ -111,26 +93,28 @@ export function AllPostContainer() {
           </Panel>
         ) : (
           <PostStream
+            id="latest"
             title="Latest posts"
             aside={`${totalPosts} ${totalPosts === 1 ? "post" : "posts"} so far`}
             posts={latest}
-            withLead
-            isNew={isNew}
+            variant="latest"
             readPosts={readPosts}
           />
         )}
 
         {archive.length > 0 && (
           <PostStream
+            id="archive"
             title="The Archive"
             aside="older posts, newest first"
             posts={archive}
+            variant="archive"
             readPosts={readPosts}
           >
             {hasMore && (
               <div className="border-rule border-t p-2.5 text-center">
                 <button
-                  className="text-link underline underline-offset-[3px] hover:decoration-2 disabled:cursor-wait disabled:opacity-60"
+                  className="text-link text-sm underline underline-offset-[3px] hover:decoration-2 disabled:cursor-wait disabled:opacity-60"
                   onClick={loadMore}
                   disabled={loadingMore}
                 >
@@ -140,38 +124,12 @@ export function AllPostContainer() {
             )}
           </PostStream>
         )}
-
-        {mostRead.length > 0 && totalPosts > 3 && (
-          <div className={`grid gap-2.5 ${hasLoves ? "sm:grid-cols-2" : ""}`}>
-            <TopList
-              title="Most Read"
-              posts={mostRead}
-              value={(p) => p.viewCount.toLocaleString()}
-            />
-            {hasLoves && (
-              <TopList
-                title="Most Loved"
-                posts={mostLoved}
-                value={(p) => (
-                  <>
-                    {p._count.loves}{" "}
-                    <HeartFilledIcon
-                      aria-label="loves"
-                      className="inline align-[-2px]"
-                    />
-                  </>
-                )}
-              />
-            )}
-          </div>
-        )}
       </div>
 
       <aside aria-label="Sidebar" className="flex flex-col gap-2.5">
         <HirePanel on="home" />
-        {stats && <SiteStatsPanel totals={stats.totals} />}
         <HoroscopePanel />
-        <SubNewsLetter />
+        <SubNewsLetter className="order-first md:order-none" />
       </aside>
     </div>
   );

@@ -11,6 +11,7 @@ interface UpdatePost {
   title?: string;
   content?: string;
   published?: boolean;
+  authorNote?: string | null;
 }
 
 export interface QueryResponse<T = unknown> {
@@ -57,6 +58,7 @@ class AdminQueries {
     content: string,
     published: boolean,
     userId: number,
+    authorNote: string | null = null,
   ) {
     try {
       const newPost = await prisma.post.create({
@@ -65,6 +67,7 @@ class AdminQueries {
           content: content,
           published: published,
           authorId: userId,
+          authorNote: authorNote,
         },
       });
       return { ok: true, newPost: newPost };
@@ -103,6 +106,9 @@ class AdminQueries {
               postId: false,
               postedAt: true,
               content: true,
+              guestName: true,
+              guestEmail: true,
+              guestWebsite: true,
               author: { select: { id: true, username: true, email: true } },
             },
           },
@@ -121,31 +127,18 @@ class AdminQueries {
     authorId: number,
   ): Promise<QueryResponse> {
     try {
-      if (updatePayload.content) {
-        const postContent = await prisma.post.update({
-          where: { id: postId, authorId: authorId },
-          data: {
-            content: updatePayload.content,
-          },
-        });
-      }
-      if (updatePayload.title) {
-        const postTitle = await prisma.post.update({
-          where: { id: postId, authorId: authorId },
-          data: {
-            title: updatePayload.title,
-          },
-        });
-      }
-      if (typeof updatePayload.published !== "undefined") {
-        //checking against undefined becasue this is an boolean property
-        const postPublished = await prisma.post.update({
-          where: { id: postId, authorId: authorId },
-          data: {
-            published: updatePayload.published,
-          },
-        });
-      }
+      // one update with only the fields that were sent. empty title or
+      // content is ignored; published and authorNote can be false / null
+      const { title, content, published, authorNote } = updatePayload;
+      await prisma.post.update({
+        where: { id: postId, authorId: authorId },
+        data: {
+          ...(title ? { title } : {}),
+          ...(content ? { content } : {}),
+          ...(published !== undefined ? { published } : {}),
+          ...(authorNote !== undefined ? { authorNote } : {}),
+        },
+      });
       return { ok: true };
     } catch (e: unknown) {
       console.log(e);

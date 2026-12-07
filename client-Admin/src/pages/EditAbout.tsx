@@ -242,13 +242,16 @@ export function EditAbout() {
   const baselineTaken = useRef(false);
   useEffect(() => {
     if (!about || baselineTaken.current) return;
-    baselineTaken.current = true;
+    // the flag is set inside the timeout: if the effect is cleaned up before
+    // it fires (React dev mode runs effects twice), the next run retries
     const id = window.setTimeout(() => {
       const md = editorRef.current?.getMarkdown();
       if (md === undefined) return;
-      const next = { ...about, welcome: md };
-      setAbout(next);
-      setSaved(JSON.stringify(next));
+      baselineTaken.current = true;
+      // only the welcome text is re-read: any field already edited stays
+      // different from the saved copy, so it still counts as unsaved
+      setAbout((a) => (a ? { ...a, welcome: md } : a));
+      setSaved((prev) => JSON.stringify({ ...JSON.parse(prev), welcome: md }));
     }, 0);
     return () => window.clearTimeout(id);
   }, [about]);
@@ -317,8 +320,8 @@ export function EditAbout() {
         <div>
           <p className="font-mono text-[13px] font-bold">About page</p>
           <p className="field-hint">
-            Everything on the blog's About page, plus the "Hire this portal"
-            boxes on Home and post pages.
+            Everything on the blog's About page, plus the "Hire Shriyash" boxes
+            on Home and post pages.
             {dirty && (
               <span className="text-down ml-2 font-mono font-bold">
                 • unsaved changes
@@ -350,18 +353,7 @@ export function EditAbout() {
         </p>
       )}
 
-      <Panel title="Profile" aside="the table at the top of the page">
-        <label className="border-rule block border-b p-2.5">
-          <span className="field-label">
-            Status (shown highlighted in yellow)
-          </span>
-          <input
-            className="field-input"
-            value={about.status}
-            onChange={(e) => set("status", e.target.value)}
-            placeholder="Leave empty to hide"
-          />
-        </label>
+      <Panel title="Profile" aside="the table next to your photo">
         <RowsEditor
           rows={about.profile}
           onChange={(rows) => set("profile", rows)}
@@ -380,10 +372,19 @@ export function EditAbout() {
       </Panel>
 
       <Panel
-        title="Contact the Webmaster box"
-        aside="sidebar on the About page"
+        title="Contact box"
+        aside="top of the About sidebar · Contact Shriyash » links here"
       >
         <label className="block p-2.5">
+          <span className="field-label">Title</span>
+          <input
+            className="field-input"
+            value={about.status}
+            onChange={(e) => set("status", e.target.value)}
+            placeholder="Open to work"
+          />
+        </label>
+        <label className="block px-2.5 pb-2.5">
           <span className="field-label">
             Text (markdown: **bold**, [link](https://...))
           </span>
@@ -394,7 +395,9 @@ export function EditAbout() {
           />
         </label>
         <label className="block px-2.5 pb-2.5">
-          <span className="field-label">Stamp (leave empty to hide)</span>
+          <span className="field-label">
+            Stamp on the title bar (leave empty to hide)
+          </span>
           <input
             className="field-input font-mono font-bold uppercase"
             value={about.hireStamp}
@@ -418,14 +421,14 @@ export function EditAbout() {
         />
       </Panel>
 
-      <Panel title="System Requirements" aside="remove every row to hide it">
+      <Panel title="How this site is built" aside="remove every row to hide it">
         <RowsEditor
           rows={about.requirements}
           onChange={(rows) => set("requirements", rows)}
         />
       </Panel>
 
-      <Panel title="Hire this portal boxes">
+      <Panel title="Hire Shriyash panels">
         <label className="block p-2.5">
           <span className="field-label">On the Home page</span>
           <textarea

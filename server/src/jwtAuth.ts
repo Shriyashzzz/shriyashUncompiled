@@ -1,6 +1,7 @@
 // import { Strategy as JwtStrategy } from "passport-jwt";
 import { Strategy as JWTStrategy } from "passport-jwt";
 import config from "./config/config.js";
+import { prisma } from "./config/prisma.js";
 import { type Request } from "express";
 import type { Role } from "./generated/prisma/enums.js";
 import type { DoneCallback } from "passport";
@@ -36,12 +37,20 @@ function extractTokenFromCookie(req: Request) {
   return authToken;
 }
 
-// strategy to populate req.user
+// strategy to populate req.user. the account is looked up so a token for a
+// deleted user (or one whose role changed) doesn't act on stale data
 const jwtStrategy = new JWTStrategy(
   opts,
   async (jwt_payload: JwtPayload, done: DoneCallback) => {
-    const { iat, exp, ...user } = jwt_payload;
-    return done(null, user);
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: jwt_payload.id },
+        select: { id: true, username: true, role: true },
+      });
+      return done(null, user ?? false);
+    } catch (e) {
+      return done(e);
+    }
   },
 );
 

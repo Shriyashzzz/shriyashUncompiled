@@ -62,7 +62,7 @@ export function Header() {
 
       <nav
         aria-label="Main"
-        className="channel-nav bg-bar flex flex-wrap items-center justify-between gap-2.5 border-t border-white/25 px-4.5 py-1.5 text-xs text-white"
+        className="channel-nav bg-nav flex flex-wrap items-center justify-between gap-2.5 px-4.5 py-1.5 text-xs text-white"
       >
         <ul className="flex flex-wrap items-center gap-y-1 [&>li+li>a]:border-l [&>li+li>a]:border-white/65 [&>li:first-child>a]:pl-0">
           {auth.isAuthenticated ? (

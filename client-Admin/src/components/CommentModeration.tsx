@@ -8,7 +8,10 @@ export interface AdminComment {
   id: number;
   content: string;
   postedAt: string;
-  author?: { id: number; username: string; email?: string };
+  author?: { id: number; username: string; email?: string } | null;
+  guestName?: string | null;
+  guestEmail?: string | null;
+  guestWebsite?: string | null;
 }
 
 // comments on one post, with delete buttons
@@ -34,7 +37,7 @@ export function CommentModeration({ initial }: { initial: AdminComment[] }) {
 
   return (
     <Panel
-      title="Guestbook moderation"
+      title="Comment moderation"
       aside={`${comments.length} ${comments.length === 1 ? "comment" : "comments"}`}
     >
       {error && (
@@ -51,44 +54,61 @@ export function CommentModeration({ initial }: { initial: AdminComment[] }) {
         </p>
       ) : (
         <ol>
-          {comments.map((c) => (
-            <li
-              key={c.id}
-              className="border-rule flex items-start justify-between gap-3 border-t px-3 py-2.5 first:border-t-0"
-            >
-              <div className="min-w-0">
-                <p className="font-mono text-xs font-bold">
-                  {c.author?.username ?? "unknown"}
-                  <span className="text-ink-soft ml-2 font-normal">
-                    {shortDate(c.postedAt)}
-                  </span>
-                  {c.author?.email && (
+          {comments.map((c) => {
+            const name = c.author?.username ?? c.guestName ?? "unknown";
+            const email = c.author?.email ?? c.guestEmail;
+            return (
+              <li
+                key={c.id}
+                className="border-rule flex items-start justify-between gap-3 border-t px-3 py-2.5 first:border-t-0"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono text-xs font-bold">
+                    {name}
+                    {!c.author && (
+                      <span className="stamp ml-2 align-[1px]">GUEST</span>
+                    )}
                     <span className="text-ink-soft ml-2 font-normal">
-                      {c.author.email}
+                      {shortDate(c.postedAt)}
                     </span>
-                  )}
-                </p>
-                <p className="mt-1 text-[13px] break-words whitespace-pre-wrap">
-                  {c.content}
-                </p>
-              </div>
-              <ConfirmDialog
-                trigger={
-                  <button
-                    className="btn btn-ghost !px-2 !py-1"
-                    aria-label={`Delete comment by ${c.author?.username ?? "unknown"}`}
-                  >
-                    <TrashIcon aria-hidden="true" />
-                  </button>
-                }
-                title="Delete this comment?"
-                description="It disappears from the blog for everyone. This can't be undone."
-                confirmLabel="Delete comment"
-                danger
-                onConfirm={() => remove(c.id)}
-              />
-            </li>
-          ))}
+                    {email && (
+                      <span className="text-ink-soft ml-2 font-normal">
+                        {email}
+                      </span>
+                    )}
+                    {c.guestWebsite && (
+                      <a
+                        href={c.guestWebsite}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="ml-2 font-normal"
+                      >
+                        {c.guestWebsite.replace(/^https?:\/\//, "")}
+                      </a>
+                    )}
+                  </p>
+                  <p className="mt-1 text-[13px] break-words whitespace-pre-wrap">
+                    {c.content}
+                  </p>
+                </div>
+                <ConfirmDialog
+                  trigger={
+                    <button
+                      className="btn btn-ghost !px-2 !py-1"
+                      aria-label={`Delete comment by ${name}`}
+                    >
+                      <TrashIcon aria-hidden="true" />
+                    </button>
+                  }
+                  title="Delete this comment?"
+                  description="It disappears from the blog for everyone. This can't be undone."
+                  confirmLabel="Delete comment"
+                  danger
+                  onConfirm={() => remove(c.id)}
+                />
+              </li>
+            );
+          })}
         </ol>
       )}
     </Panel>

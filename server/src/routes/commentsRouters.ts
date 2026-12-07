@@ -4,12 +4,15 @@ import {
   newCommentController,
 } from "../controllers/commentController.js";
 import passport from "passport";
+import optionalAuth from "../middlewares/optionalAuth.js";
+import { guestLimit } from "../middlewares/guestLimit.js";
 
 const commentRouter = Router({ mergeParams: true });
 
 commentRouter.post(
   "/newComment/:postId",
-  passport.authenticate("jwt", { session: false }),
+  optionalAuth,
+  guestLimit("comments", 5, 10 * 60_000),
   newCommentController,
 );
 

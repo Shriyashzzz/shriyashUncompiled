@@ -1,9 +1,8 @@
-import { useEffect } from "react";
-import { useLocation } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useLocation } from "react-router";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Panel } from "../components/Panel";
-import SubNewsLetter from "../components/NewsLetter";
 import { MySpinner } from "../components/MySpinner";
 import { SiteLink } from "../components/SiteLink";
 import { useAbout } from "../hooks/useAbout";
@@ -23,21 +22,52 @@ function CmsMarkdown({ children }: { children: string }) {
   );
 }
 
-// where the highlighted Status row goes in the profile table
-const STATUS_ROW_POSITION = 4;
+// label / value rows (profile, how the site is built)
+function Facts({
+  rows,
+  labelWidth = "120px",
+}: {
+  rows: { label: string; value: ReactNode }[];
+  labelWidth?: string;
+}) {
+  return (
+    <dl
+      className="grid"
+      style={{ gridTemplateColumns: `${labelWidth} minmax(0,1fr)` }}
+    >
+      {rows.map((row, i) => (
+        <div key={row.label + i} className="contents">
+          <dt className="border-dot text-ink-faint border-b border-dotted py-[7px] pr-2 font-mono text-xs font-bold">
+            {row.label}
+          </dt>
+          <dd className="border-dot border-b border-dotted py-1.5">
+            {row.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 // everything on this page is edited in the CMS (About page in the admin app)
 export function About() {
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   const { about, error } = useAbout();
+  const [spotlight, setSpotlight] = useState(false);
 
-  // react router doesn't scroll to #hire on its own
+  // react router doesn't scroll to #hire on its own. on desktop the panel is
+  // already in view, so it also lights up briefly to show where the link went
   useEffect(() => {
     if (!hash || !about) return;
-    document
-      .getElementById(hash.slice(1))
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [hash, about]);
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (hash !== "#hire") return;
+    target.focus({ preventScroll: true });
+    setSpotlight(true);
+    const id = window.setTimeout(() => setSpotlight(false), 2400);
+    return () => window.clearTimeout(id);
+  }, [hash, key, about]);
 
   if (error) {
     return (
@@ -50,98 +80,51 @@ export function About() {
   }
   if (!about) return <MySpinner />;
 
-  const profile: { label: string; value: React.ReactNode }[] = [
-    ...about.profile,
-  ];
-  if (about.status) {
-    profile.splice(STATUS_ROW_POSITION, 0, {
-      label: "Status",
-      value: (
-        <mark className="bg-yellow text-navy px-1 font-bold">
-          {about.status}
-        </mark>
-      ),
-    });
-  }
-
   return (
-    <div className="grid gap-2.5 md:grid-cols-[minmax(0,1fr)_250px]">
-      <div className="flex min-w-0 flex-col gap-2.5">
-        <Panel title="Member Profile: shriyash" aside="last seen: compiling">
-          <div className="grid gap-4 p-3.5 sm:grid-cols-[150px_1fr]">
-            <img
-              src={AuthorIcon}
-              alt="Shriyash Ghimire"
-              className="border-panel-line size-[150px] border object-cover"
-            />
-            <table className="w-full border-collapse text-xs">
-              <tbody>
-                {profile.map((row, i) => (
-                  <tr key={row.label + i}>
-                    <th className="text-ink-soft w-[120px] py-1.5 pr-2 text-left align-top font-mono text-xs font-bold">
-                      {row.label}
-                    </th>
-                    <td className="border-dot border-b border-dotted py-1.5">
-                      {row.value}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-
-        <Panel title="Welcome to my blog!">
-          <div className="article-prose px-4 pt-5 pb-6 sm:px-8.5">
-            <CmsMarkdown>{about.welcome}</CmsMarkdown>
-          </div>
-        </Panel>
-
-        {about.requirements.length > 0 && (
-          <Panel title="System Requirements" aside="to run this blog">
-            <div className="p-2.5">
-              <table className="w-full border-collapse text-xs">
-                <tbody>
-                  {about.requirements.map((r, i) => (
-                    <tr key={r.label + i}>
-                      <th className="border-rule w-[140px] border bg-[var(--inline-code)] px-2 py-1.5 text-left align-top font-mono font-bold">
-                        {r.label}
-                      </th>
-                      <td className="border-rule border px-2 py-1.5">
-                        {r.value}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="field-hint mt-2">
-                The source is on{" "}
-                <SiteLink href="https://github.com/Shriyashzzz/blog-shriyash">
-                  GitHub
-                </SiteLink>
-                . Have a suggestion about how it's built? I'm{" "}
-                <SiteLink href="/feedback">all ears</SiteLink>.
-              </p>
+    <div className="grid gap-9 px-1 py-3 sm:px-4.5 sm:py-5.5 md:grid-cols-[minmax(0,1fr)_250px]">
+      <div className="flex min-w-0 flex-col gap-11">
+        <section className="grid items-start gap-7 sm:grid-cols-[170px_1fr]">
+          <img
+            src={AuthorIcon}
+            alt="Shriyash Ghimire"
+            className="me-photo size-[170px]"
+          />
+          <div className="text-sm">
+            <h1 className="hero-h1 !text-[clamp(34px,5vw,48px)] !leading-none">
+              About me
+            </h1>
+            <div className="mt-4">
+              <Facts rows={about.profile} />
             </div>
-          </Panel>
-        )}
+          </div>
+        </section>
+
+        <section className="article-prose">
+          <CmsMarkdown>{about.welcome}</CmsMarkdown>
+        </section>
       </div>
 
       <aside aria-label="Contact" className="flex flex-col gap-2.5">
         <Panel
           id="hire"
-          title="Contact the Webmaster"
-          className="scroll-mt-2.5"
+          tone="navy"
+          tabIndex={-1}
+          className={`scroll-mt-2.5 outline-none ${spotlight ? "spotlight" : ""}`}
+          title={
+            <>
+              {about.status || "Open to work"}
+              {about.hireStamp && (
+                <span className="stamp stamp-on-bar ml-1.5 align-[1px]">
+                  {about.hireStamp}
+                </span>
+              )}
+            </>
+          }
         >
           <div className="p-2.5">
             <div className="mb-2 [&_p+p]:mt-2">
               <CmsMarkdown>{about.hireText}</CmsMarkdown>
             </div>
-            {about.hireStamp && (
-              <p className="my-3">
-                <span className="stamp stamp-big">{about.hireStamp}</span>
-              </p>
-            )}
             <div className="grid gap-1.5">
               {about.hireLinks.map((l, i) => (
                 <SiteLink
@@ -156,8 +139,20 @@ export function About() {
           </div>
         </Panel>
 
+        <Panel tone="coral" title="Say hi">
+          <div className="p-2.5">
+            <p className="mb-2">
+              Questions about a post, or just want to talk manga? I answer
+              everything myself.
+            </p>
+            <Link className="btn" to="/feedback" viewTransition>
+              Leave feedback »
+            </Link>
+          </div>
+        </Panel>
+
         {about.otherSites.length > 0 && (
-          <Panel title="My other sites">
+          <Panel tone="sky" title="My other sites">
             <ol className="dotted-list">
               {about.otherSites.map((l, i) => (
                 <li key={l.url + i}>
@@ -171,7 +166,20 @@ export function About() {
           </Panel>
         )}
 
-        <SubNewsLetter compact />
+        {about.requirements.length > 0 && (
+          <Panel tone="gold" title="How this site is built">
+            <div className="p-2.5 text-xs">
+              <Facts rows={about.requirements} labelWidth="96px" />
+              <p className="field-hint mt-2">
+                The source is on{" "}
+                <SiteLink href="https://github.com/Shriyashzzz/blog-shriyash">
+                  GitHub
+                </SiteLink>
+                .
+              </p>
+            </div>
+          </Panel>
+        )}
       </aside>
     </div>
   );

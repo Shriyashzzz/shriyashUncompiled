@@ -1,15 +1,15 @@
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
 import { prisma } from "../config/prisma.js";
-import type { Comment, Post } from "../generated/prisma/client.js";
 import { Prisma } from "../generated/prisma/client.js";
 interface CommentPost {
   ok: boolean;
-  comments?: Array<Comment>;
+  comments?: unknown[];
 }
 
 interface PostLove {
   ok: boolean;
   loved?: boolean;
+  notFound?: boolean; // no such post, or it's a draft
 }
 
 // something new I learned to do, instead of creating type for each return, this is an generic return type, if you want to return more data, declare the type in place of T .
@@ -30,6 +30,24 @@ interface PostTitleQueryResponse {
     };
   }>;
 }
+
+// who is doing something: a signed-in user, or a guest
+export type Actor =
+  | { authorId: number }
+  | { guestName: string; guestEmail: string; guestWebsite?: string | null };
+
+// comment fields safe for the public site (no guest email)
+const publicCommentSelect = {
+  id: true,
+  postId: true,
+  postedAt: true,
+  content: true,
+  guestName: true,
+  guestWebsite: true,
+  author: {
+    select: { id: true, username: true, role: true }, // no password or email in public responses
+  },
+} as const;
 
 class Queries {
   // published posts, one page at a time, newest first.
@@ -58,6 +76,7 @@ class Queries {
           createdAt: true,
           viewCount: true,
           authorId: true,
+          authorNote: true,
           content: true,
           _count: { select: { loves: true, comments: true } },
         },
@@ -84,54 +103,28 @@ class Queries {
     }
   }
 
-  // totals and top posts for the sidebar, footer and "Most Read" list
+  // post count and total reads (home page, footer) and the newest posts ("Up next")
   async getSiteStats() {
     try {
       const published = { published: true };
-      const listFields = {
-        id: true,
-        title: true,
-        createdAt: true,
-        viewCount: true,
-        _count: { select: { loves: true } },
-      };
-      const [postAgg, loves, comments, mostRead, mostLoved, latest] =
-        await Promise.all([
-          prisma.post.aggregate({
-            where: published,
-            _count: { _all: true },
-            _sum: { viewCount: true },
-          }),
-          prisma.postLove.count({ where: { post: published } }),
-          prisma.comment.count({ where: { post: published } }),
-          prisma.post.findMany({
-            where: published,
-            orderBy: { viewCount: "desc" },
-            take: 3,
-            select: listFields,
-          }),
-          prisma.post.findMany({
-            where: published,
-            orderBy: { loves: { _count: "desc" } },
-            take: 3,
-            select: listFields,
-          }),
-          prisma.post.findMany({
-            where: published,
-            orderBy: { createdAt: "desc" },
-            take: 4,
-            select: listFields,
-          }),
-        ]);
+      const [postAgg, latest] = await Promise.all([
+        prisma.post.aggregate({
+          where: published,
+          _count: { _all: true },
+          _sum: { viewCount: true },
+        }),
+        prisma.post.findMany({
+          where: published,
+          orderBy: { createdAt: "desc" },
+          take: 4,
+          select: { id: true, title: true, createdAt: true },
+        }),
+      ]);
       return {
         totals: {
           posts: postAgg._count._all,
           reads: postAgg._sum.viewCount ?? 0,
-          loves,
-          comments,
         },
-        mostRead,
-        mostLoved,
         latest,
       };
     } catch (e) {
@@ -154,15 +147,8 @@ class Queries {
             select: { id: true, username: true, role: true }, // no password or email in public responses
           },
           comments: {
-            select: {
-              id: true,
-              postId: true,
-              postedAt: true,
-              content: true,
-              author: {
-                select: { id: true, username: true, role: true },
-              },
-            },
+            select: publicCommentSelect,
+            orderBy: { postedAt: "desc" },
           },
         },
       });
@@ -182,7 +168,7 @@ class Queries {
   async addnewComment(
     postid: number,
     commentContent: string,
-    authorId: number,
+    by: Actor,
   ): Promise<CommentPost> {
     try {
       const post = await prisma.post.findUniqueOrThrow({
@@ -190,7 +176,7 @@ class Queries {
       });
       if (!post.published) return { ok: false };
       const comment = await prisma.comment.create({
-        data: { postId: postid, content: commentContent, authorId: authorId },
+        data: { postId: postid, content: commentContent, ...by },
       });
       if (comment) return { ok: true };
       return { ok: false };
@@ -200,14 +186,18 @@ class Queries {
     }
   }
 
-  async lovePost(postId: number, authorId: number): Promise<PostLove> {
+  // loves the post, or takes the love back if it was already there
+  async lovePost(
+    postId: number,
+    by: { authorId: number } | { guestKey: string },
+  ): Promise<PostLove> {
     try {
-      const postLove = await prisma.postLove.create({
-        data: {
-          postId: postId,
-          authorId: authorId,
-        },
+      const post = await prisma.post.findUnique({
+        where: { id: postId },
+        select: { published: true },
       });
+      if (!post?.published) return { ok: false, notFound: true };
+      await prisma.postLove.create({ data: { postId, ...by } });
       return { ok: true, loved: true };
     } catch (e: unknown) {
       if (
@@ -215,8 +205,11 @@ class Queries {
         e.code == "P2002"
       ) {
         try {
-          const postLove = await prisma.postLove.delete({
-            where: { postId_authorId: { postId, authorId } },
+          await prisma.postLove.delete({
+            where:
+              "authorId" in by
+                ? { postId_authorId: { postId, authorId: by.authorId } }
+                : { postId_guestKey: { postId, guestKey: by.guestKey } },
           });
           return { ok: true, loved: false };
         } catch (e) {
@@ -230,13 +223,8 @@ class Queries {
   }
   async checkIfLoved(postId: number, authorId: number) {
     try {
-      const isLoveCheck = await prisma.postLove.findUnique({
-        where: {
-          postId_authorId: {
-            postId: postId,
-            authorId: authorId,
-          },
-        },
+      const isLoveCheck = await prisma.postLove.findFirst({
+        where: { postId, authorId },
       });
       if (!isLoveCheck) return { ok: false };
       return { ok: true };
@@ -272,11 +260,7 @@ class Queries {
           postedAt: "desc",
         },
         where: { postId: postId },
-        include: {
-          author: {
-            select: { id: true, username: true, role: true }, // no password or email in public responses
-          },
-        },
+        select: publicCommentSelect,
       });
       return { ok: true, comments: comments };
     } catch (e) {

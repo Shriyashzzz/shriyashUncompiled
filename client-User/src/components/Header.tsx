@@ -5,10 +5,12 @@ import { RootState } from "../store/store";
 import { switchTheme } from "../store/themeSlice";
 import { DropDown } from "./DropDown";
 import { SearchPost } from "./SearchComponents/SearchPost";
-import { RssIcon } from "./RssIcon";
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
-  `px-2 whitespace-nowrap text-white no-underline hover:underline ${isActive ? "font-bold" : ""}`;
+  `px-2 sm:px-2.5 whitespace-nowrap no-underline hover:text-white hover:underline ${isActive ? "font-bold text-white" : "text-[#b9c8e6]"}`;
+
+const ghostBtn =
+  "inline-flex items-center gap-1.5 whitespace-nowrap border border-[#3a4870] bg-transparent px-2.5 py-0.5 font-mono text-xs text-[#b9c8e6] no-underline hover:border-[#6b7ba3] hover:text-white";
 
 export function Header() {
   const theme = useSelector((state: RootState) => state.theme.value || "light");
@@ -19,18 +21,17 @@ export function Header() {
 
   return (
     <header>
-      <div className="masthead bg-mast flex flex-col gap-2.5 px-4.5 py-3 text-white sm:min-h-20 sm:flex-row sm:items-center sm:justify-between sm:gap-4.5">
+      <div className="masthead bg-mast flex flex-col gap-3 px-4 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-7">
         <NavLink
           to="/"
           viewTransition
-          className="block text-white no-underline"
+          className="block text-white no-underline hover:text-white"
         >
           <strong className="font-display block text-[30px] leading-none font-extrabold tracking-[-0.03em] [font-stretch:85%]">
             Shriyash Uncompiled<span className="text-yellow">!</span>
           </strong>
-          <small className="mt-1.5 block text-xs text-white">
-            A dev blog about backend, emulation hacks &amp; side projects · now
-            with 0% downtime*
+          <small className="mt-1.5 block text-xs text-balance text-[#b9c8e6]">
+            A dev blog about backend, emulation hacks &amp; side projects
           </small>
         </NavLink>
         <SearchPost />
@@ -38,9 +39,9 @@ export function Header() {
 
       <nav
         aria-label="Main"
-        className="channel-nav bg-bar flex flex-wrap items-center justify-between gap-2.5 border-t border-white/25 px-4.5 py-1.5 text-xs text-white"
+        className="channel-nav bg-nav flex flex-wrap items-center justify-between gap-2.5 px-4 py-1.5 text-[13px] sm:px-7"
       >
-        <ul className="flex flex-wrap items-center gap-y-1 [&>li+li>a]:border-l [&>li+li>a]:border-white/65 [&>li:first-child>a]:pl-0">
+        <ul className="flex flex-wrap items-center gap-y-1 [&>li+li>a]:border-l [&>li+li>a]:border-white/20 [&>li:first-child>a]:pl-0">
           <li>
             <NavLink to="/" end viewTransition className={navLink}>
               Home
@@ -51,21 +52,8 @@ export function Header() {
               About
             </NavLink>
           </li>
-          <li className="mx-1.5">
-            <NavLink
-              to="/about#hire"
-              viewTransition
-              className="bg-yellow text-navy !border-l-0 px-1.5 font-bold whitespace-nowrap no-underline hover:underline"
-            >
-              Hire me
-            </NavLink>
-          </li>
           <li>
-            <NavLink
-              to="/feedback"
-              viewTransition
-              className={`${navLink({ isActive: false })} !border-l-0`}
-            >
+            <NavLink to="/feedback" viewTransition className={navLink}>
               Feedback
             </NavLink>
           </li>
@@ -79,16 +67,22 @@ export function Header() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <a href="/api/rss.xml" className="rss-btn" title="Subscribe via RSS">
-            <RssIcon />
-            RSS
+          {/* on phones these show just their icons so the nav stays one line */}
+          <a href="/api/rss.xml" className={ghostBtn} title="Subscribe via RSS">
+            <span aria-hidden="true" className="text-[#ff9a2e]">
+              ◉
+            </span>
+            <span className="max-sm:sr-only">RSS</span>
           </a>
           <button
             onClick={() => dispatch(switchTheme())}
-            className="inline-flex items-center gap-1.5 border border-white/50 bg-transparent px-2 py-0.5 font-mono text-xs text-white hover:bg-white/10"
+            className={`${ghostBtn} max-sm:py-1`}
+            title={theme === "light" ? "After hours" : "Day mode"}
           >
             {theme === "light" ? <MoonIcon /> : <SunIcon />}
-            {theme === "light" ? "After hours" : "Day mode"}
+            <span className="max-sm:sr-only">
+              {theme === "light" ? "After hours" : "Day mode"}
+            </span>
           </button>
           {auth && <DropDown />}
         </div>

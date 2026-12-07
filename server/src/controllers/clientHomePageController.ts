@@ -33,7 +33,7 @@ const clientHomePageController = async (
   res.json(result);
 };
 
-// GET /api/stats, returns { totals, mostRead, mostLoved, latest }
+// GET /api/stats, returns { totals: { posts, reads }, latest }
 const siteStatsController = async (
   _req: Request,
   res: Response,

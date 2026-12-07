@@ -11,6 +11,7 @@ interface Post {
   id: string;
   published: boolean;
   title: string;
+  authorNote?: string | null;
   viewCount: number;
   _count: { loves: number };
 }

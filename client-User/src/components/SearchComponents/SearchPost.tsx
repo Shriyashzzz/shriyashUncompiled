@@ -53,7 +53,7 @@ export function SearchPost() {
     <form
       role="search"
       onSubmit={onSubmit}
-      className="relative flex w-full sm:w-[340px]"
+      className="relative flex w-full sm:w-[260px]"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
@@ -70,12 +70,12 @@ export function SearchPost() {
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-        placeholder="Search the Uncompiled web..."
+        placeholder="Search posts…"
         autoComplete="off"
-        className="border-mast-deep focus:outline-yellow min-w-0 flex-1 border border-r-0 bg-white px-2.5 py-[7px] text-[13px] text-[#111] placeholder:text-[#5a6475] focus:outline-2"
+        className="focus:outline-yellow min-w-0 flex-1 border border-[#2a3550] bg-[#16203a] px-2.5 py-[7px] text-[13px] text-white placeholder:text-[#8b97b3] focus:outline-2"
       />
-      <button type="submit" className="btn-yellow">
-        SEARCH!
+      <button type="submit" className="sr-only">
+        Search
       </button>
 
       {showResults && (

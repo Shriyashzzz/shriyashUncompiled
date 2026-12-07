@@ -7,6 +7,7 @@ export interface PostSummary {
   createdAt: string;
   viewCount: number;
   authorId: number;
+  authorNote?: string | null; // short personal note, shown on the newest post
   excerpt: string; // first ~600 chars of the markdown
   readMinutes?: number; // from the full post; older API builds leave it out
   _count: { loves: number; comments: number };
@@ -17,20 +18,10 @@ interface PostsPage {
   nextCursor: string | null;
 }
 
-export interface StatsPost {
-  id: number;
-  title: string;
-  createdAt: string;
-  viewCount: number;
-  _count: { loves: number };
-}
-
 // GET /api/stats
-export interface SiteStats {
-  totals: { posts: number; reads: number; loves: number; comments: number };
-  mostRead: StatsPost[];
-  mostLoved: StatsPost[];
-  latest: StatsPost[];
+interface SiteStats {
+  totals: { posts: number; reads: number };
+  latest: { id: number; title: string; createdAt: string }[];
 }
 
 const PAGE_SIZE = 10;
@@ -42,7 +33,7 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 // stats are used by several components, so fetch them once and share the result.
-// refetched after a minute, or right away after invalidateStats()
+// refetched after a minute
 const STATS_MAX_AGE = 60_000;
 let statsPromise: Promise<SiteStats> | null = null;
 let statsFetchedAt = 0;
@@ -56,11 +47,6 @@ function fetchStats(): Promise<SiteStats> {
     });
   }
   return statsPromise;
-}
-
-// call after something that changes the totals (a love, a comment)
-export function invalidateStats() {
-  statsPromise = null;
 }
 
 export function useSiteStats() {

@@ -9,7 +9,17 @@ interface UpdatePost {
   title?: string;
   content?: string;
   published?: boolean;
+  authorNote?: string | null;
 }
+
+// optional short note shown on the home page. empty means no note
+const authorNoteValidator = body("authorNote")
+  .optional({ nullable: true })
+  .isString()
+  .withMessage("Author's note must be text")
+  .trim()
+  .isLength({ max: 200 })
+  .withMessage("Author's note is too long (max 200 characters)");
 
 const postIdValidator = [
   param("postId")
@@ -31,6 +41,7 @@ const updatePostPayloadValidator = [
     .optional({ nullable: true })
     .isBoolean()
     .withMessage("Published state can either be true or false"),
+  authorNoteValidator,
 ];
 
 const newPostPayloadValidator = [
@@ -43,6 +54,7 @@ const newPostPayloadValidator = [
     )
     .isBoolean()
     .withMessage("Published state can either be true or false"),
+  authorNoteValidator,
 ];
 
 // get's all posts from db
@@ -83,13 +95,14 @@ const createPostController = [
     if (!errors.isEmpty())
       return next(new AppError(JSON.stringify(errors), 400));
 
-    const { title, content, published } = matchedData(req);
+    const { title, content, published, authorNote } = matchedData(req);
     const { user } = req;
     const response = await adminQueries.createNewPost(
       title,
       content,
       published,
       user!.id,
+      authorNote || null,
     );
     if (!response.ok)
       return next(new AppError("Unable to create a new Post", 500));
@@ -107,13 +120,16 @@ const updatePost = [
     const errors = validationResult(req);
     if (!errors.isEmpty())
       return next(new AppError(JSON.stringify(errors), 400));
-    const { postId, title, content, published } = matchedData(req);
+    const { postId, title, content, published, authorNote } =
+      matchedData(req);
 
     const intPostId = _.parseInt(postId);
     const updatePayload: UpdatePost = {
       title: title,
       content: content,
       published: published,
+      // an empty note clears it
+      authorNote: authorNote === undefined ? undefined : authorNote || null,
     };
     const response = await adminQueries.updatePost(
       updatePayload,

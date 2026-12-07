@@ -32,6 +32,7 @@ export function PostEditor({ post, children }: Props) {
   const [title, setTitle] = useState(post?.title ?? "");
   const [content, setContent] = useState(post?.content ?? "");
   const [published, setPublished] = useState(post?.published ?? false);
+  const [authorNote, setAuthorNote] = useState(post?.authorNote ?? "");
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -42,6 +43,7 @@ export function PostEditor({ post, children }: Props) {
     title: post?.title ?? "",
     content: post?.content ?? "",
     published: post?.published ?? false,
+    authorNote: post?.authorNote ?? "",
   });
   const leavingOnPurpose = useRef(false);
   useEffect(() => {
@@ -58,7 +60,8 @@ export function PostEditor({ post, children }: Props) {
   const dirty =
     title !== baseline.current.title ||
     content !== baseline.current.content ||
-    published !== baseline.current.published;
+    published !== baseline.current.published ||
+    authorNote !== baseline.current.authorNote;
 
   // warn before leaving with unsaved changes (links inside the app)
   const blocker = useBlocker(
@@ -100,6 +103,7 @@ export function PostEditor({ post, children }: Props) {
             title: title.trim(),
             content: markdown,
             published,
+            authorNote: authorNote.trim(),
           }),
         },
       );
@@ -255,6 +259,20 @@ export function PostEditor({ post, children }: Props) {
           placeholder="Something a recruiter would click"
           className="field-input font-display !text-[26px] !font-extrabold tracking-[-0.02em] [font-stretch:85%]"
         />
+      </label>
+
+      <label className="panel block p-2.5">
+        <span className="field-label">Author's note (optional)</span>
+        <input
+          value={authorNote}
+          onChange={(e) => setAuthorNote(e.target.value)}
+          maxLength={200}
+          placeholder="A line about writing this one. Shows on the home page while it's the newest post."
+          className="field-input"
+        />
+        <span className="field-hint mt-1 block">
+          {authorNote.length}/200 · leave empty for no note
+        </span>
       </label>
 
       <section className="panel">

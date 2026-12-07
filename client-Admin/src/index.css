@@ -9,24 +9,31 @@
    Dark  = "after hours": navy desk, same blue title bars.
 */
 :root {
-  --desk: #d7d7d7;
-  --site: #e9f5ff;
-  --site-line: #82b3fa;
+  --desk: #c9ced8;
+  --desk-line: #b4bbc8;
+  --site: #ffffff;
+  --site-line: #9aa3b5;
   --panel: #ffffff;
-  --panel-line: #75adfa;
-  --bar: #0068de;
-  --mast: #0071e3;
-  --mast-deep: #0754d0;
-  --link: #0754d0;
+  --panel-line: #d3d9e4;
+  --bar: #1673d1;
+  --mast: #0b1630;
+  --mast-deep: #0d5aa8;
+  --nav: #101624;
+  --link: #1673d1;
   --visited: #5b3f8c;
-  --ink: #111111;
-  --ink-soft: #3d4655;
-  --rule: #d6e6fb;
-  --dot: #b9d3f7;
+  --ink: #1b2233;
+  --ink-soft: #4a5468;
+  --ink-faint: #6b7487;
+  --rule: #e2e7ef;
+  --dot: #c3cbd9;
+  --tint: #f3f5fa;
   --yellow: #ffe680;
-  --yellow-edge: #c9a800;
+  --yellow-edge: #e3c24a;
   --mint: #9fd3a8;
   --coral: #f08a8a;
+  --sky: #8fb3ff;
+  --gold: #ffd166;
+  --lav: #b39cf0;
   --navy: #0b1630;
   --stamp: #c8322a;
   --up: #0a7a28;
@@ -40,32 +47,35 @@
   --hl-title: #8250df;
   --hl-number: #0550ae;
   --hl-tag: #116329;
-  --inline-code: #eef4fd;
+  --inline-code: #eef2f9;
   color-scheme: light;
 }
 
 html.dark {
-  --desk: #070d1c;
-  --site: #0b1630;
-  --site-line: #2a4a86;
-  --panel: #101a33;
-  --panel-line: #2f5fb0;
-  --bar: #1d5fc4;
-  --mast: #0d3a8a;
+  --desk: #0c0f16;
+  --desk-line: #141924;
+  --site: #121722;
+  --site-line: #2a3242;
+  --panel: #171d2a;
+  --panel-line: #283041;
+  --bar: #2f7be0;
+  --mast: #0b1630;
   --mast-deep: #0a2c6a;
   --link: #8fb8ff;
   --visited: #c3a8f5;
-  --ink: #e8edf6;
-  --ink-soft: #a9b6cc;
-  --rule: #1f2f55;
-  --dot: #2a3d68;
+  --ink: #e6e9f0;
+  --ink-soft: #a3acbd;
+  --ink-faint: #7f899c;
+  --rule: #232b3a;
+  --dot: #2e3748;
+  --tint: #1b2130;
   --stamp: #ff7a70;
   --up: #7fe0a0;
   --down: #ff9a92;
-  --inline-code: #18264a;
-  --code-bg: #0f1a2e;
+  --inline-code: #1b2130;
+  --code-bg: #0f141d;
   --code-ink: #e6edf7;
-  --code-border: #22355c;
+  --code-border: #232b3a;
   --hl-comment: #8b949e;
   --hl-keyword: #ff7b72;
   --hl-string: #a5d6ff;
@@ -91,6 +101,9 @@ html.dark {
   --color-dot: var(--dot);
   --color-yellow: var(--yellow);
   --color-navy: var(--navy);
+  --color-nav: var(--nav);
+  --color-tint: var(--tint);
+  --color-ink-faint: var(--ink-faint);
   --color-stamp: var(--stamp);
   --color-up: var(--up);
   --color-down: var(--down);
@@ -107,7 +120,9 @@ html.dark {
   }
   body {
     margin: 0;
-    background: var(--desk);
+    background-color: var(--desk);
+    background-image: linear-gradient(var(--desk-line) 1px, transparent 1px);
+    background-size: 100% 4px;
     color: var(--ink);
     font: 13px/1.45 var(--font-ui);
     caret-color: var(--mast);
@@ -171,7 +186,7 @@ html.dark {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--mast);
+    background: var(--bar);
     color: #fff;
     border: 1px solid var(--mast-deep);
     font: 700 12px/1.2 var(--font-mono);

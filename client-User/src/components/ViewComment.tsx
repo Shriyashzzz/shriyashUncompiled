@@ -10,7 +10,9 @@ import { initialExtract } from "../utils/initialExtractor";
 import AuthorIcon from "../assets/icons/authorIcon.jpg";
 
 export interface Comment {
-  author: Author;
+  author: Author | null; // null for guest comments
+  guestName?: string | null;
+  guestWebsite?: string | null;
   content: string;
   id: number;
   postedAt: string;
@@ -26,6 +28,19 @@ interface CommentProp {
 type DeleteResponse = { message: string; comments: Comment[] };
 
 const AVATAR_COLORS = ["#0754d0", "#5b3f8c", "#0a7a28", "#b3501e"];
+
+// stable color for a guest, from their name
+const colorFor = (cmt: Comment) => {
+  if (cmt.author) return AVATAR_COLORS[cmt.author.id % AVATAR_COLORS.length];
+  const name = cmt.guestName ?? "";
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+};
+
+// only http(s) links, anything else shows as plain text
+const safeUrl = (url?: string | null) =>
+  url && /^https?:\/\//i.test(url) ? url : null;
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {
@@ -46,7 +61,7 @@ export function ViewComments({
   if (comments.length === 0) {
     return (
       <p className="border-rule text-ink-soft border-t px-3 py-4 text-center text-[13px]">
-        No entries yet. Be the first to sign the guestbook!
+        No comments yet. Be the first!
       </p>
     );
   }
@@ -61,7 +76,7 @@ export function ViewComments({
         credentials: "include",
       });
       if (!response.ok) {
-        setDeleteError("Couldn't delete that entry. Try again.");
+        setDeleteError("Couldn't delete that comment. Try again.");
         return;
       }
       const data: DeleteResponse = await response.json();
@@ -85,10 +100,12 @@ export function ViewComments({
       )}
       <ol>
         {comments.map((cmt, indx) => {
-          const isAuthor = cmt.author.role === "Admin";
+          const isAuthor = cmt.author?.role === "Admin";
+          const name = cmt.author?.username ?? cmt.guestName ?? "Guest";
+          const website = cmt.author ? null : safeUrl(cmt.guestWebsite);
           const canDelete =
             authState.user &&
-            (cmt.author.id === authState.user.id ||
+            ((cmt.author && cmt.author.id === authState.user.id) ||
               authState.user.role === "Admin");
           return (
             <li
@@ -110,18 +127,32 @@ export function ViewComments({
                 <span
                   aria-hidden="true"
                   className="grid size-[34px] place-items-center font-mono text-[13px] font-extrabold text-white"
-                  style={{
-                    background:
-                      AVATAR_COLORS[cmt.author.id % AVATAR_COLORS.length],
-                  }}
+                  style={{ background: colorFor(cmt) }}
                 >
-                  {initialExtract(cmt.author.username).slice(0, 2)}
+                  {initialExtract(name).slice(0, 2)}
                 </span>
               )}
               <div className="min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-mono text-xs font-bold">
-                    {isAuthor ? "Shriyash" : cmt.author.username}
+                    {isAuthor ? (
+                      "Shriyash"
+                    ) : website ? (
+                      <a
+                        href={website}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow ugc"
+                      >
+                        {name}
+                      </a>
+                    ) : (
+                      name
+                    )}
+                    {!cmt.author && (
+                      <span className="text-ink-soft ml-1.5 font-normal">
+                        (guest)
+                      </span>
+                    )}
                     {isAuthor && <span className="stamp ml-2">WEBMASTER</span>}
                     <span className="text-ink-soft ml-2 font-normal">
                       {fmt(cmt.postedAt)}
@@ -131,7 +162,7 @@ export function ViewComments({
                     <button
                       onClick={() => onDeleteComment(cmt.id, cmt.postId)}
                       disabled={deleting === cmt.id}
-                      aria-label="Delete this entry"
+                      aria-label="Delete this comment"
                       className="btn btn-ghost !px-1.5 !py-1"
                     >
                       <TrashIcon />
@@ -139,7 +170,14 @@ export function ViewComments({
                   )}
                 </div>
                 <div className="[&_a]:text-link mt-1 text-[13px] break-words [&_p+p]:mt-2">
-                  <Markdown remarkPlugins={[remarkGfm]}>{cmt.content}</Markdown>
+                  {/* guests get text only: no links or images, so spam has nowhere to go */}
+                  <Markdown
+                    remarkPlugins={[remarkGfm]}
+                    disallowedElements={cmt.author ? undefined : ["a", "img"]}
+                    unwrapDisallowed
+                  >
+                    {cmt.content}
+                  </Markdown>
                 </div>
               </div>
             </li>

@@ -3,7 +3,6 @@ import { useSelector } from "react-redux";
 import { ScrollRestoration } from "react-router";
 import { RootState } from "../store/store";
 import { Header } from "./Header";
-import { Announce } from "./Announce";
 import { Footer } from "./Footer";
 import { MainContent } from "../Pages/MainContent";
 
@@ -17,7 +16,7 @@ export function Layout({ children }: { children?: ReactNode }) {
   }, [theme]);
 
   return (
-    <div className="min-h-dvh sm:p-[18px]">
+    <div className="min-h-dvh sm:px-[18px] sm:pt-6 sm:pb-12">
       <a
         href="#main"
         className="focus:bg-yellow focus:text-navy sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-2.5 focus:py-1.5"
@@ -26,7 +25,6 @@ export function Layout({ children }: { children?: ReactNode }) {
       </a>
       <ScrollRestoration />
       <div className="site max-sm:border-0 max-sm:shadow-none">
-        <Announce />
         <Header />
         <MainContent>{children}</MainContent>
         <Footer />

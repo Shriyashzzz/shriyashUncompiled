@@ -2,6 +2,7 @@ import { type NextFunction, type Request, type Response } from "express";
 import queries from "../models/queries.js";
 import _ from "lodash";
 import { AppError } from "../ultility/error.js";
+import { matchedData, validationResult } from "express-validator";
 
 const getPost = async (req: Request, res: Response) => {
   const { postId } = req.params;
@@ -22,10 +23,9 @@ const loveUnlovePost = async (
   res: Response,
   next: NextFunction,
 ) => {
-  if (!req.user)
-    return next(
-      new AppError("User not authenticated to use this feature", 401),
-    );
+  const errors = validationResult(req);
+  if (!errors.isEmpty())
+    return res.status(400).json({ errors: errors.array() });
   const { postId } = req.params;
   if (!postId || typeof postId !== "string")
     return next(
@@ -38,7 +38,13 @@ const loveUnlovePost = async (
   const intPostId = _.parseInt(postId);
   if (isNaN(intPostId))
     return next(new AppError("postId param is of incorrect datatype", 400));
-  const response = await queries.lovePost(intPostId, req.user.id);
+  // signed-in readers love as themselves, guests by their browser's key
+  const { guestKey } = matchedData(req);
+  const response = await queries.lovePost(
+    intPostId,
+    req.user ? { authorId: req.user.id } : { guestKey },
+  );
+  if (response.notFound) return next(new AppError("Post not found", 404));
   if (!response.ok) {
     next(new AppError("Unable to increment likes at this point!", 500));
   } else {

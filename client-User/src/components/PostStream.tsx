@@ -1,26 +1,28 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeSanitize from "rehype-sanitize";
 import { HeartFilledIcon } from "@radix-ui/react-icons";
 import type { PostSummary } from "../hooks/usePosts";
 import { usePlainExcerpt } from "../hooks/usePlainExcerpt";
 import { postNumber } from "../utils/postUtils";
 import { Panel } from "./Panel";
+import AuthorIcon from "../assets/icons/authorIcon.jpg";
 
 interface PostStreamProps {
+  id?: string;
   title: ReactNode;
   aside?: ReactNode;
   posts: PostSummary[];
-  // the first post shows its opening markdown (images, code) instead of a short excerpt
-  withLead?: boolean;
-  isNew?: (p: PostSummary) => boolean;
+  // latest: one big card, then the rest as smaller cards side by side
+  // archive: one line per post
+  variant: "latest" | "archive";
   readPosts: Set<number>;
   children?: ReactNode; // e.g. a "load more" button under the list
 }
 
-const dayKey = (iso: string) => new Date(iso).toDateString();
+// colors for the top strip of the smaller cards, in order
+const CARD_TONES = ["var(--coral)", "var(--mint)", "var(--gold)", "var(--lav)"];
+
+const tone = (color: string) => ({ "--card-tone": color }) as CSSProperties;
 
 const longDate = (iso: string) =>
   new Date(iso)
@@ -32,140 +34,176 @@ const longDate = (iso: string) =>
     })
     .toUpperCase();
 
-// the excerpt is cut at a fixed length, so end it on a whole word
-const trimExcerpt = (markdown: string) => {
-  if (markdown.length < 600) return markdown;
-  const cut = markdown.slice(0, markdown.lastIndexOf(" "));
-  return `${cut.trimEnd()}…`;
-};
+const monthYear = (iso: string) =>
+  new Date(iso)
+    .toLocaleDateString("en-US", { month: "long", year: "numeric" })
+    .toUpperCase();
 
-// highlight.js is big, so it's loaded after the page shows up instead of
-// blocking it. code in the lead excerpt renders plain first, then gets its colors
-// (only colors change, so nothing on the page moves)
-type RehypePlugin = typeof import("rehype-highlight").default;
-let highlightPromise: Promise<RehypePlugin> | null = null;
-function useRehypeHighlight(): RehypePlugin | null {
-  const [plugin, setPlugin] = useState<RehypePlugin | null>(null);
-  useEffect(() => {
-    let alive = true;
-    highlightPromise ??= import("rehype-highlight").then((m) => m.default);
-    highlightPromise.then((p) => alive && setPlugin(() => p));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return plugin;
-}
+const shortDay = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
 
-// a list of posts grouped under yellow date bars, the way old blogs did it
+const archiveDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+
 export function PostStream({
+  id,
   title,
   aside,
   posts,
-  withLead = false,
-  isNew = () => false,
+  variant,
   readPosts,
   children,
 }: PostStreamProps) {
+  if (variant === "archive") {
+    return (
+      <Panel id={id} className="scroll-mt-2.5" title={title} aside={aside}>
+        <ul className="px-3">
+          {posts.map((p) => (
+            <li key={p.id} className="border-rule border-b last:border-b-0">
+              <Link
+                to={`/viewpost/${p.id}`}
+                viewTransition
+                className="archive-row"
+              >
+                <span className="text-ink-faint font-mono text-xs whitespace-nowrap">
+                  {archiveDate(p.createdAt)}
+                </span>
+                <span className="archive-title">{p.title}</span>
+                <span className="text-ink-faint font-mono text-xs whitespace-nowrap">
+                  {p.readMinutes ? `${p.readMinutes} min` : ""}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {children}
+      </Panel>
+    );
+  }
+
+  const [lead, ...rest] = posts;
   return (
-    <Panel title={title} aside={aside}>
-      {posts.map((p, i) => {
-        const newDay =
-          i === 0 || dayKey(p.createdAt) !== dayKey(posts[i - 1].createdAt);
-        return (
-          <div key={p.id}>
-            {newDay && <p className="date-bar">{longDate(p.createdAt)}</p>}
-            <DatedPost
-              post={p}
-              lead={withLead && i === 0}
-              isNew={isNew(p)}
-              isRead={readPosts.has(p.id)}
-              divider={!newDay}
-            />
+    <Panel id={id} className="scroll-mt-2.5" title={title} aside={aside}>
+      {lead && (
+        <>
+          <p className="date-bar">{longDate(lead.createdAt)}</p>
+          <div className="bg-tint p-2.5 sm:p-3.5">
+            <FeaturePost post={lead} />
           </div>
-        );
-      })}
+        </>
+      )}
+      {rest.length > 0 && (
+        <>
+          <p className="date-bar">{monthYear(rest[0].createdAt)}</p>
+          <div className="bg-tint grid gap-2.5 p-2.5 sm:grid-cols-2 sm:gap-5 sm:p-3.5">
+            {rest.map((p, i) => (
+              <PostCard
+                key={p.id}
+                post={p}
+                color={CARD_TONES[i % CARD_TONES.length]}
+                isRead={readPosts.has(p.id)}
+              />
+            ))}
+          </div>
+        </>
+      )}
       {children}
     </Panel>
   );
 }
 
-function DatedPost({
-  post,
-  lead,
-  isNew,
-  isRead,
-  divider,
-}: {
-  post: PostSummary;
-  lead: boolean;
-  isNew: boolean;
-  isRead: boolean;
-  divider: boolean; // same day as the post above, so no date bar separates them
-}) {
+function FeaturePost({ post }: { post: PostSummary }) {
   const plain = usePlainExcerpt(post.excerpt);
-  const rehypeHighlight = useRehypeHighlight();
-  const href = `/viewpost/${post.id}`;
   const comments = post._count.comments;
 
   return (
-    <article
-      className={`px-4 pt-4 pb-3.5 ${divider ? "border-panel-line border-t-2" : ""}`}
-    >
-      <p className="meta mb-1">
-        POST {postNumber(post.id)}
-        {isNew && <span className="blinkie ml-1.5">NEW!</span>}
-      </p>
-      <h3
-        className={`font-display leading-[1.02] font-extrabold tracking-[-0.02em] text-balance [font-stretch:82%] ${lead ? "text-[30px]" : "text-[22px]"}`}
-      >
-        <Link
-          to={href}
-          viewTransition
-          className="text-ink no-underline hover:underline"
-        >
-          {post.title}
-        </Link>
-      </h3>
-
-      {lead ? (
-        <div className="article-prose excerpt-prose mt-2.5">
-          <Markdown
-            remarkPlugins={[remarkGfm]}
-            rehypePlugins={
-              rehypeHighlight
-                ? [rehypeSanitize, rehypeHighlight]
-                : [rehypeSanitize]
-            }
-          >
-            {trimExcerpt(post.excerpt)}
-          </Markdown>
-        </div>
-      ) : (
-        plain && (
-          <p className="font-read text-ink-soft mt-2 line-clamp-3 max-w-[36em] text-base leading-relaxed">
-            {plain}
-            {post.excerpt.length >= 600 && "…"}
-          </p>
-        )
-      )}
-
-      <p className="meta border-dot mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-dotted pt-2">
+    <Link to={`/viewpost/${post.id}`} viewTransition className="post-feature">
+      <p className="text-ink-faint flex flex-wrap items-center gap-2.5 font-mono text-xs">
+        <span className="post-tag" style={tone("var(--sky)")}>
+          POST {postNumber(post.id)}
+        </span>
         {post.readMinutes && <span>{post.readMinutes} min read</span>}
+      </p>
+      <h3 className="font-display mt-3 text-[28px] leading-[1.04] font-extrabold tracking-[-0.025em] text-balance [font-stretch:84%] sm:text-[34px]">
+        {post.title}
+      </h3>
+      {plain && (
+        <p className="font-read text-ink-soft mt-3 line-clamp-3 max-w-[34em] text-lg leading-relaxed">
+          {plain}
+        </p>
+      )}
+      {post.authorNote && (
+        <p className="bg-tint text-ink font-read mt-4 flex max-w-[34em] items-start gap-2.5 border-l-4 border-[var(--gold)] px-3.5 py-2.5 text-[15px] leading-normal italic">
+          <img
+            src={AuthorIcon}
+            alt=""
+            className="mt-px size-6.5 flex-none rounded-full object-cover"
+          />
+          <span>
+            <span className="sr-only">Note from Shriyash: </span>
+            {post.authorNote}
+          </span>
+        </p>
+      )}
+      <p className="text-ink-faint mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs">
         <span>{post.viewCount.toLocaleString()} reads</span>
         <span className="inline-flex items-center gap-1">
           <HeartFilledIcon aria-hidden="true" />
           {post._count.loves}
           <span className="sr-only">loves</span>
         </span>
-        <Link to={`${href}#guestbook`} viewTransition>
+        <span>
           {comments} {comments === 1 ? "comment" : "comments"}
-        </Link>
-        {isRead && <span className="stamp">READ ✓</span>}
-        <Link to={href} viewTransition className="ml-auto font-bold">
-          Read the rest »
-        </Link>
+        </span>
+        <span className="text-link ml-auto font-bold">Read the rest »</span>
       </p>
-    </article>
+    </Link>
+  );
+}
+
+function PostCard({
+  post,
+  color,
+  isRead,
+}: {
+  post: PostSummary;
+  color: string;
+  isRead: boolean;
+}) {
+  const plain = usePlainExcerpt(post.excerpt);
+
+  return (
+    <Link
+      to={`/viewpost/${post.id}`}
+      viewTransition
+      className="post-card"
+      style={tone(color)}
+    >
+      <p className="text-ink-faint flex flex-wrap items-center gap-2.5 font-mono text-xs">
+        <span className="post-tag">POST {postNumber(post.id)}</span>
+        <span>{shortDay(post.createdAt)}</span>
+      </p>
+      <h3 className="font-display mt-2.5 text-[22px] leading-[1.08] font-extrabold tracking-[-0.02em] text-balance [font-stretch:84%]">
+        {post.title}
+      </h3>
+      {plain && (
+        <p className="font-read text-ink-soft mt-2 line-clamp-2 text-[15px] leading-normal">
+          {plain}
+        </p>
+      )}
+      <p className="text-ink-faint mt-auto flex items-center gap-3 pt-3.5 font-mono text-xs">
+        {post.readMinutes && <span>{post.readMinutes} min</span>}
+        <span>{post.viewCount.toLocaleString()} reads</span>
+        {isRead && <span className="stamp">READ ✓</span>}
+      </p>
+    </Link>
   );
 }

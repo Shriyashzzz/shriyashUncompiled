@@ -8,26 +8,31 @@
    Dark  = "after hours": navy desk, same blue title bars.
 */
 :root {
-  --desk: #d7d7d7;
-  --site: #e9f5ff;
-  --site-line: #82b3fa;
+  --desk: #c9ced8;
+  --desk-line: #b4bbc8;
+  --site: #ffffff;
+  --site-line: #9aa3b5;
   --panel: #ffffff;
-  --panel-line: #75adfa;
-  --bar: #0068de;
-  --mast: #0071e3;
-  --mast-deep: #0754d0;
-  --link: #0754d0;
+  --panel-line: #d3d9e4;
+  --bar: #1673d1;
+  --mast: #0b1630;
+  --mast-deep: #0d5aa8;
+  --nav: #101624;
+  --link: #1673d1;
   --visited: #5b3f8c;
-  --ink: #111111;
-  --ink-soft: #3d4655;
-  --rule: #d6e6fb;
-  --dot: #b9d3f7;
+  --ink: #1b2233;
+  --ink-soft: #4a5468;
+  --ink-faint: #6b7487;
+  --rule: #e2e7ef;
+  --dot: #c3cbd9;
+  --tint: #f3f5fa;
   --yellow: #ffe680;
-  --yellow-edge: #c9a800;
-  --rss: #c8322a;
-  --rss-edge: #8f1f19;
+  --yellow-edge: #e3c24a;
   --mint: #9fd3a8;
   --coral: #f08a8a;
+  --sky: #8fb3ff;
+  --gold: #ffd166;
+  --lav: #b39cf0;
   --navy: #0b1630;
   --stamp: #c8322a;
   --up: #0a7a28;
@@ -41,32 +46,35 @@
   --hl-title: #8250df;
   --hl-number: #0550ae;
   --hl-tag: #116329;
-  --inline-code: #eef4fd;
+  --inline-code: #eef2f9;
   color-scheme: light;
 }
 
 html.dark {
-  --desk: #070d1c;
-  --site: #0b1630;
-  --site-line: #2a4a86;
-  --panel: #101a33;
-  --panel-line: #2f5fb0;
-  --bar: #1d5fc4;
-  --mast: #0d3a8a;
+  --desk: #0c0f16;
+  --desk-line: #141924;
+  --site: #121722;
+  --site-line: #2a3242;
+  --panel: #171d2a;
+  --panel-line: #283041;
+  --bar: #2f7be0;
+  --mast: #0b1630;
   --mast-deep: #0a2c6a;
   --link: #8fb8ff;
   --visited: #c3a8f5;
-  --ink: #e8edf6;
-  --ink-soft: #a9b6cc;
-  --rule: #1f2f55;
-  --dot: #2a3d68;
+  --ink: #e6e9f0;
+  --ink-soft: #a3acbd;
+  --ink-faint: #7f899c;
+  --rule: #232b3a;
+  --dot: #2e3748;
+  --tint: #1b2130;
   --stamp: #ff7a70;
   --up: #7fe0a0;
   --down: #ff9a92;
-  --inline-code: #18264a;
-  --code-bg: #0f1a2e;
+  --inline-code: #1b2130;
+  --code-bg: #0f141d;
   --code-ink: #e6edf7;
-  --code-border: #22355c;
+  --code-border: #232b3a;
   --hl-comment: #8b949e;
   --hl-keyword: #ff7b72;
   --hl-string: #a5d6ff;
@@ -88,6 +96,9 @@ html.dark {
   --color-link: var(--link);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-tint: var(--tint);
+  --color-nav: var(--nav);
   --color-rule: var(--rule);
   --color-dot: var(--dot);
   --color-yellow: var(--yellow);
@@ -108,7 +119,9 @@ html.dark {
   }
   body {
     margin: 0;
-    background: var(--desk);
+    background-color: var(--desk);
+    background-image: linear-gradient(var(--desk-line) 1px, transparent 1px);
+    background-size: 100% 4px;
     color: var(--ink);
     font: 13px/1.45 var(--font-ui);
     caret-color: var(--mast);
@@ -145,17 +158,18 @@ html.dark {
     margin: 0 auto;
     background: var(--site);
     border: 1px solid var(--site-line);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+    box-shadow: 0 10px 30px rgb(11 22 48 / 0.14);
   }
 
   .panel {
     background: var(--panel);
     border: 1px solid var(--panel-line);
   }
+  /* title bar color: blue by default, Panel's tone prop picks another */
   .panel-bar {
     margin: 0;
-    background: var(--bar);
-    color: #fff;
+    background: var(--panel-tone, var(--bar));
+    color: var(--panel-tone-ink, #fff);
     font: 700 13px/1.2 var(--font-mono);
     padding: 6px 9px;
     display: flex;
@@ -166,13 +180,17 @@ html.dark {
   .panel-bar small {
     font-weight: 400;
     font-size: 12px;
+    opacity: 0.85;
+  }
+  html.dark .panel-bar {
+    filter: saturate(0.85);
   }
 
   .btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--mast);
+    background: var(--bar);
     color: #fff;
     border: 1px solid var(--mast-deep);
     font: 700 12px/1.2 var(--font-mono);
@@ -255,59 +273,19 @@ html.dark {
     color: var(--ink-soft);
   }
 
-  /* orange feed button in the nav bar */
-  .rss-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: var(--rss);
-    color: #fff;
-    border: 1px solid var(--rss-edge);
-    font: 800 12px/1 var(--font-mono);
-    padding: 3px 8px;
-    text-decoration: none;
-  }
-  .rss-btn:visited {
-    color: #fff;
-  }
-  .rss-btn:hover {
-    background: var(--rss-edge);
-    text-decoration: none;
-  }
-
   /* yellow day header over each group of posts on the home page */
   .date-bar {
-    background: var(--yellow);
+    background: #fff1c2;
     color: var(--navy);
-    border-block: 1px solid var(--yellow-edge);
+    border-block: 1px solid #ecd58a;
     font: 800 12px/1 var(--font-mono);
     letter-spacing: 0.08em;
     padding: 7px 16px;
   }
-
-  /* the lead post's excerpt on the home page: same prose, a size down */
-  .article-prose.excerpt-prose {
-    font-size: 16px;
-    line-height: 1.65;
-    max-width: 36em;
-  }
-  .excerpt-prose > * + * {
-    margin-top: 0.8em;
-  }
-  .excerpt-prose pre {
-    margin: 0.9em 0;
-    max-height: 16rem;
-  }
-  .excerpt-prose h1,
-  .excerpt-prose h2,
-  .excerpt-prose h3,
-  .excerpt-prose h4 {
-    font-size: 18px;
-    margin-top: 1em;
-  }
-  .excerpt-prose img {
-    max-height: 18rem;
-    width: auto;
+  html.dark .date-bar {
+    background: #2b2614;
+    color: #f3dc8a;
+    border-color: #4a4020;
   }
 
   .dotted-list {
@@ -362,20 +340,6 @@ html.dark {
     color: var(--up);
   }
 
-  /* blinking NEW tag */
-  .blinkie {
-    display: inline-block;
-    font: 800 11px var(--font-mono);
-    color: #fff;
-    background: var(--stamp);
-    padding: 1px 5px;
-    vertical-align: 2px;
-    animation: blink 1s steps(2, start) infinite;
-  }
-  html.dark .blinkie {
-    color: var(--navy);
-  }
-
   .mailgif {
     display: inline-grid;
     place-items: center;
@@ -405,6 +369,141 @@ html.dark {
     color: #7fff7f;
     padding: 2px 6px;
     letter-spacing: 0.15em;
+  }
+
+  /* a panel someone just linked to: a yellow ring that fades out */
+  .spotlight {
+    animation: spotlight 2.4s ease-out;
+  }
+  @keyframes spotlight {
+    0%,
+    40% {
+      box-shadow: 0 0 0 4px var(--yellow);
+    }
+    100% {
+      box-shadow: 0 0 0 4px transparent;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spotlight {
+      animation: none;
+      box-shadow: 0 0 0 4px var(--yellow);
+    }
+  }
+
+  /* author photo: tilted, mint shadow */
+  .me-photo {
+    display: block;
+    object-fit: cover;
+    border: 3px solid var(--panel);
+    box-shadow:
+      0 0 0 1px var(--panel-line),
+      5px 5px 0 var(--mint);
+    transform: rotate(-2deg);
+  }
+
+  /* home intro: highlighter on the end of the headline */
+  .hero-h1 {
+    font: 800 clamp(36px, 5vw, 46px) / 0.98 var(--font-display);
+    font-stretch: 82%;
+    letter-spacing: -0.03em;
+    color: var(--navy);
+    text-wrap: balance;
+  }
+  html.dark .hero-h1 {
+    color: var(--ink);
+  }
+  .hero-h1 em {
+    font-style: normal;
+    background: linear-gradient(transparent 62%, var(--yellow) 62%);
+    padding: 0 2px;
+  }
+  html.dark .hero-h1 em {
+    background: linear-gradient(transparent 62%, #5a4a10 62%);
+  }
+
+  /* post cards on the home page. --card-tone colors the top strip */
+  .post-feature,
+  .post-card {
+    display: flex;
+    flex-direction: column;
+    color: inherit;
+    text-decoration: none;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-top: 6px solid var(--card-tone, var(--bar));
+    transition:
+      transform 0.15s,
+      box-shadow 0.15s;
+  }
+  .post-feature {
+    padding: 18px 16px 16px;
+    box-shadow: 0 12px 28px -18px rgb(11 22 48 / 0.35);
+  }
+  .post-card {
+    padding: 16px 16px 14px;
+  }
+  @media (min-width: 40rem) {
+    .post-feature {
+      padding: 26px 28px 24px;
+    }
+    .post-card {
+      padding: 18px 20px 16px;
+    }
+  }
+  .post-feature:hover,
+  .post-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px -18px rgb(11 22 48 / 0.45);
+  }
+  .post-feature:hover h3,
+  .post-card:hover h3 {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .post-feature:hover,
+    .post-card:hover {
+      transform: none;
+    }
+  }
+  .post-tag {
+    font: 800 11px var(--font-mono);
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    color: var(--navy);
+    background: var(--card-tone, var(--sky));
+  }
+
+  /* archive: one line per post */
+  .archive-row {
+    display: grid;
+    grid-template-columns: 92px 1fr auto;
+    gap: 16px;
+    align-items: baseline;
+    padding: 13px 4px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .archive-row:hover {
+    background: var(--tint);
+  }
+  .archive-row:hover .archive-title {
+    text-decoration: underline;
+  }
+  .archive-title {
+    font: 700 17px/1.3 var(--font-display);
+    font-stretch: 90%;
+  }
+  @media (max-width: 560px) {
+    .archive-row {
+      grid-template-columns: 1fr auto;
+      gap: 2px 12px;
+    }
+    .archive-row > :first-child {
+      grid-column: 1 / -1;
+    }
   }
 
   /* article body */
@@ -559,11 +658,6 @@ html.dark {
   }
 }
 
-@keyframes blink {
-  to {
-    visibility: hidden;
-  }
-}
 @keyframes bob {
   50% {
     transform: translateY(-2px);
@@ -575,7 +669,6 @@ html.dark {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .blinkie,
   .mailgif,
   .construct {
     animation: none;

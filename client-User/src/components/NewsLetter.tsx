@@ -52,6 +52,7 @@ function SubNewsLetter({ className = "", compact = false }: Props) {
 
   return (
     <Panel
+      tone="lavender"
       className={className}
       title={
         <>

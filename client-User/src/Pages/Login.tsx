@@ -59,7 +59,7 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto w-full max-w-[420px] py-4">
-      <Panel title="Member Login" aside="members get to love & comment">
+      <Panel title="Member Login">
         <div className="p-4 sm:p-5">
           <h1 className="font-display mb-4 text-[28px] leading-[1.05] font-extrabold tracking-[-0.02em] [font-stretch:85%]">
             Welcome back, netizen.
