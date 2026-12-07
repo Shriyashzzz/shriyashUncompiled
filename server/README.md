@@ -61,7 +61,7 @@ app.use(
         ├── templates/
         ├── tests/
         ├── workers/
-        ├── utility/
+        ├── ultility/
         ├── types/
         └── server.ts
 
@@ -81,25 +81,29 @@ CLIENT_ADMIN_URL=
 
 ## Data Models (Prisma)
 
-| Model            | Description                                                     |
-| ---------------- | --------------------------------------------------------------- |
-| **User**         | `id, email, username, password, role (Member \| Admin)`         |
-| **Post**         | `id, title, content, published, viewCount, createdAt, authorId` |
-| **Comment**      | `id, postId, content, postedAt, authorId`                       |
-| **PostLove**     | Like/love relation between a `User` and a `Post`                |
-| **PostCategory** | Categories relation between `Post` and the `Category` enum      |
+| Model            | Description                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **User**         | `id, email, username, password, role (Member \| Admin)`                                                             |
+| **Post**         | `id, title, content, published, viewCount, createdAt, authorId, authorNote`                                         |
+| **Comment**      | `id, postId, content, postedAt`, plus either `authorId` (a user) or `guestName, guestEmail, guestWebsite` (a guest) |
+| **PostLove**     | One love per post from either a `User` (`authorId`) or an anonymous browser (`guestKey`)                            |
+| **PostCategory** | Categories relation between `Post` and the `Category` enum                                                          |
 
 ## API Routes
 
 Base URL: `/api`
 
-All authenticated routes use `passport.authenticate("jwt")` and expect the JWT to be sent via the `auth_token` cookie set at login/signup.
+All authenticated routes use `passport.authenticate("jwt")` and expect the JWT to be sent via the `auth_token` cookie set at login/signup. The JWT strategy also checks that the account still exists.
+
+Comment and love routes accept both signed-in readers and guests. If a login cookie is sent but no longer works (expired, or the account is gone), they answer `401`, clear the cookie, and the client switches to guest mode. Guest requests are rate limited per IP (5 comments and 30 loves per 10 minutes); only successful requests count. Guest emails are never included in public responses.
 
 ### Public
 
-| Method | Route   | Auth | Description                              |
-| ------ | ------- | ---- | ---------------------------------------- |
-| GET    | `/api/` | No   | Get all published posts (home page feed) |
+| Method | Route        | Auth | Description                                                                                                                         |
+| ------ | ------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/`      | No   | Published posts, newest first, 10 at a time (`?cursor=` for the next page). Each has an excerpt, read time, counts and `authorNote` |
+| GET    | `/api/stats` | No   | Post count, total reads, and the 4 newest posts                                                                                     |
+| GET    | `/api/about` | No   | The About page content edited in the CMS                                                                                            |
 
 ### Auth — `/api/auth`
 
@@ -112,17 +116,18 @@ All authenticated routes use `passport.authenticate("jwt")` and expect the JWT t
 
 ### Posts — `/api/post`
 
-| Method | Route                    | Auth      | Description                                         |
-| ------ | ------------------------ | --------- | --------------------------------------------------- |
-| GET    | `/api/post/:postId`      | No        | Get a single published post by ID                   |
-| POST   | `/api/post/:postId/love` | Yes (JWT) | Toggle love/unlove on a post for the logged-in user |
+| Method | Route                         | Auth      | Description                                                                                                                       |
+| ------ | ----------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/post/:postId`           | No        | Get a single published post by ID                                                                                                 |
+| POST   | `/api/post/:postId/love`      | Optional  | Toggle love/unlove. Signed in: as the user. Guest: body `guestKey` (random id the browser keeps). 404 for drafts or missing posts |
+| GET    | `/api/post/checklove/:postId` | Yes (JWT) | Whether the logged-in user loves the post                                                                                         |
 
 ### Comments — `/api/comment`
 
-| Method | Route                             | Auth      | Description                                                                                    |
-| ------ | --------------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
-| POST   | `/api/comment/newComment/:postId` | Yes (JWT) | Add a comment to a post. Body: `commentContent`. Returns all comments for `:postId` on success |
-| DELETE | `/api/comment/:commentId`         | Yes (JWT) | Delete a comment (author only). Returns all comments for the post on success                   |
+| Method | Route                             | Auth      | Description                                                                                                                                                                        |
+| ------ | --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/comment/newComment/:postId` | Optional  | Add a comment to a post. Body: `commentContent` (max 300). Guests also send `guestName`, `guestEmail` and optionally `guestWebsite`. Returns all comments for `:postId` on success |
+| DELETE | `/api/comment/:postId/:commentId` | Yes (JWT) | Delete a comment (its author or an admin). The comment must belong to `:postId`. Returns all comments for the post on success                                                      |
 
 ### Search — `/api/search`
 
@@ -134,13 +139,13 @@ All authenticated routes use `passport.authenticate("jwt")` and expect the JWT t
 
 All routes require JWT auth **and** an `Admin` role (`checkIfUserAdmin` middleware).
 
-| Method | Route                              | Description                                                   |
-| ------ | ---------------------------------- | ------------------------------------------------------------- |
-| GET    | `/api/admin/posts/`                | Get all posts (published + unpublished)                       |
-| GET    | `/api/admin/posts/getpost/:postId` | Get a single post (regardless of published status)            |
-| POST   | `/api/admin/posts/newpost`         | Create a new post. Body: `title, content, published`          |
-| PATCH  | `/api/admin/posts/update/:postId`  | Update a post's `title`, `content`, and/or `published` status |
-| DELETE | `/api/admin/posts/delete/:postId`  | Delete the post/draft                                         |
+| Method | Route                              | Description                                                                           |
+| ------ | ---------------------------------- | ------------------------------------------------------------------------------------- |
+| GET    | `/api/admin/posts/`                | Get all posts (published + unpublished)                                               |
+| GET    | `/api/admin/posts/getpost/:postId` | Get a single post (regardless of published status)                                    |
+| POST   | `/api/admin/posts/newpost`         | Create a new post. Body: `title, content, published`, optional `authorNote` (max 200) |
+| PATCH  | `/api/admin/posts/update/:postId`  | Update a post's `title`, `content`, `published` and/or `authorNote` (empty clears it) |
+| DELETE | `/api/admin/posts/delete/:postId`  | Delete the post/draft                                                                 |
 
 ### Admin — Comments — `/api/admin/comment`
 

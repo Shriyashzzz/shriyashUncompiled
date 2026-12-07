@@ -17,7 +17,9 @@ The CMS frontend for ** &lt; Shriyash Uncompiled /> &gt;** — where the admin w
 - Markdown Shortcuts to edit your post
 - Create, edit, publish/unpublish, and delete posts
 - Custom underline support via a small MDXEditor plugin (Markdown doesn't support underline natively)
-- Manage comments — delete any comment across posts
+- Optional author's note per post (shown on the blog's home page while it's the newest post)
+- Manage comments — delete any comment across posts; guest comments show the guest's email and website
+- Edit the whole About page and the "Hire Shriyash" panels
 - View all posts, including unpublished drafts
 - Admin-only login with JWT-based auth (via cookie, 2-day token lifetime)
 - Newletter front end to send newsletter/ make drafts etc, used 'react-simple-wysiwyg' for parsing text to html
@@ -38,7 +40,7 @@ The CMS frontend for ** &lt; Shriyash Uncompiled /> &gt;** — where the admin w
 - Redux (state management)
 - TypeScript
 - React Router
-- Tailwind CSS + Tailwind Typography
+- Tailwind CSS 4 (same colors and article styles as the public blog)
 - Radix UI
 - MDXEditor (WYSIWYG Markdown editing)
 - react-markdown + remark-gfm + rehype-raw + rehype-sanitize + rehype-highlight (rendering saved content back for preview)
@@ -54,16 +56,17 @@ npm run dev
 ## Folder Structure
 
 ```
-client-User/
+client-Admin/
 ├── src/
 │   ├── components/
 │   ├── pages/
 │   ├── hooks/
+│   ├── store/
 │   ├── types/
-│   ├── utils/
-│   ├── assets/
-│   └── main.tsx
-│   └── router.tsx
+│   ├── util/
+│   ├── index.css
+│   ├── main.tsx
+│   └── routes.tsx
 └── .env
 ```
 

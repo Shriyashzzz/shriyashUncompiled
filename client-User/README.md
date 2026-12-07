@@ -13,11 +13,13 @@ The public-facing frontend for ** &lt; Shriyash Uncompiled /> &gt;**.
 
 ## Features
 
-- Home feed of published posts
+- Home page: the newest post as a big card (with the optional author's note), the next two as smaller cards, and an archive with one line per older post
 - Full post view with Markdown rendering (headings, tables, code blocks with syntax highlighting, etc.)
-- Comment on posts (sign-in required)
-- Love/unlove posts (sign-in required)
+- Comment on posts: signed in, or as a guest with a name and email (the email is never shown) and an optional website
+- Love/unlove posts: no account or details needed; guests get an anonymous id kept in their browser
+- About page, feedback form, newsletter sign-up, RSS feed
 - Search posts by title
+- Light and dark theme, and a layout that works on phones
 - Signup / login / logout with JWT-based auth (via cookie)
 
 ## Tech Stack
@@ -26,7 +28,7 @@ The public-facing frontend for ** &lt; Shriyash Uncompiled /> &gt;**.
 - Redux (state management)
 - TypeScript
 - React Router
-- Tailwind CSS + Tailwind Typography
+- Tailwind CSS 4
 - Radix UI
 - react-markdown + remark-gfm + rehype-raw + rehype-sanitize + rehype-highlight (safe Markdown rendering with syntax highlighting)
 
@@ -44,12 +46,13 @@ npm run dev
 client-User/
 ├── src/
 │   ├── components/
-│   ├── pages/
+│   ├── Pages/
 │   ├── hooks/
-│   ├── types/
+│   ├── store/
 │   ├── utils/
 │   ├── assets/
-│   └── main.tsx
+│   ├── index.css
+│   ├── main.tsx
 │   └── router.tsx
 └── .env
 ```
